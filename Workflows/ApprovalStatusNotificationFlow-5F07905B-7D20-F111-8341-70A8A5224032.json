@@ -1,0 +1,2066 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_MS_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365-1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_sharedoffice365_e7585"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_office365users": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_Office365_Users"
+        },
+        "api": {
+          "name": "shared_office365users"
+        }
+      },
+      "shared_azureblob": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ConRef_AC_AzureBlob"
+        },
+        "api": {
+          "name": "shared_azureblob"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "771b1c18-e475-4634-b224-23e8bccbcfbf"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "almqd_alm_logsheettemplateapprovals",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "almqd_alm_isrunflow",
+              "subscriptionRequest/filterexpression": "almqd_alm_isrunflow eq true",
+              "subscriptionRequest/name": "5f07905b-7d20-f111-8341-70a8a5224032:MTA"
+            },
+            "host": {
+              "connectionName": "shared_commondataserviceforapps-1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            }
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_Approval_Team_Members": {
+          "runAfter": {
+            "Initialize_variable_-_VarReassignedRequest": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fcaf4c6d-3cda-4d95-a078-bd34ba23c4b3"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarApprovalTeamMembers",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Approval_User": {
+          "runAfter": {
+            "Condition_-_check_if_approval_Team_Exists": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "da446b05-65e5-401f-aa77-3de834e270a5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarApprovalUser",
+                "type": "string",
+                "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_approvaluser'],''\r\n)"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Approver_Email": {
+          "runAfter": {
+            "Initialize_variable_-_Approval_User": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a7087e5c-6c52-47b2-889e-ced7d160ce76"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarApproverEmail",
+                "type": "string",
+                "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_approveremail'],''\r\n)"
+              }
+            ]
+          }
+        },
+        "Condition_-_check_if_approval_Team_Exists": {
+          "actions": {
+            "List_rows_-_Get_Approval_Team_Members": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "034c9d67-0680-4585-bf75-3b0b8657543a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_team_memberses",
+                  "$select": "almqd_alm_useremail",
+                  "$filter": "almqd_alm_teamid eq '@{triggerOutputs()?['body/almqd_alm_approvalteam']}'"
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps-1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "Select_Approval_Team": {
+              "runAfter": {
+                "List_rows_-_Get_Approval_Team_Members": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "811c1395-8c82-4d71-8070-1b33910446e7"
+              },
+              "type": "Select",
+              "inputs": {
+                "from": "@outputs('List_rows_-_Get_Approval_Team_Members')?['body/value']",
+                "select": "@item()?['almqd_alm_useremail']"
+              }
+            },
+            "Compose_-_concate_the_ApprovalTeamMembers": {
+              "runAfter": {
+                "Select_Approval_Team": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4d884d58-2b45-4483-8638-d1cbe7296067"
+              },
+              "type": "Compose",
+              "inputs": "@join(\r\n    body('Select_Approval_Team'),\r\n    ';'\r\n)\r\n"
+            },
+            "Set_variable_-_varApprovalTeamMembers": {
+              "runAfter": {
+                "Compose_-_concate_the_ApprovalTeamMembers": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "31eb4353-ecdb-48c7-9073-a1d72c9ec6a1"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "VarApprovalTeamMembers",
+                "value": "@outputs('Compose_-_concate_the_ApprovalTeamMembers')"
+              }
+            },
+            "List_rows_-_Get_Approval_Team_Name": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "ce3a8271-9244-4903-9bb4-b1618b7e7a5c"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_master_teamses",
+                  "$select": "almqd_alm_teamname",
+                  "$filter": "almqd_alm_teamid eq '@{triggerOutputs()?['body/almqd_alm_approvalteam']}'"
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps-1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "For_each_-_run_only_once_to_get_Approval_Team_Name": {
+              "foreach": "@outputs('List_rows_-_Get_Approval_Team_Name')?['body/value']",
+              "actions": {
+                "Set_variable_-VarApprovalTeamName": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "702e72a2-cc4d-4e88-a6e6-18e4461d0346"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "VarApprovalTeamName",
+                    "value": "@items('For_each_-_run_only_once_to_get_Approval_Team_Name')?['almqd_alm_teamname']"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Get_Approval_Team_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "308704ab-6e33-4bb5-8188-647c835aa208"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Approval_Team_Name": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(\r\n  trim(\r\n    coalesce(\r\n      triggerOutputs()?['body/almqd_alm_approvalteam'],\r\n      ''\r\n    )\r\n  )\r\n)",
+                  0
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6dad64be-126d-4e67-837a-8e71f8cafaea"
+          },
+          "type": "If"
+        },
+        "Initialize_variable_-_Prev_Approval_Team_Members": {
+          "runAfter": {
+            "Initialize_variable_-_VarReassignedRequest": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fcaf4c6d-3cda-4d95-a078-bd34ba23c4b3"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarPrevApprovalTeamMembers",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Condition_-_check_if_Prev_approval_Team_Exists": {
+          "actions": {
+            "List_rows_-_Get_Prev_Approval_Team_Members": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "034c9d67-0680-4585-bf75-3b0b8657543a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_team_memberses",
+                  "$select": "almqd_alm_useremail",
+                  "$filter": "almqd_alm_teamid eq '@{triggerOutputs()?['body/almqd_alm_prevapprovalteam']}'"
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps-1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "Select_Prev_Approval_Team": {
+              "runAfter": {
+                "List_rows_-_Get_Prev_Approval_Team_Members": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "811c1395-8c82-4d71-8070-1b33910446e7"
+              },
+              "type": "Select",
+              "inputs": {
+                "from": "@outputs('List_rows_-_Get_Prev_Approval_Team_Members')?['body/value']",
+                "select": "@item()?['almqd_alm_useremail']"
+              }
+            },
+            "Compose_-_concate_the_Prev_ApprovalTeamMembers": {
+              "runAfter": {
+                "Select_Prev_Approval_Team": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4d884d58-2b45-4483-8638-d1cbe7296067"
+              },
+              "type": "Compose",
+              "inputs": "@join(\r\n    body('Select_Prev_Approval_Team'),\r\n    ';'\r\n)\r\n"
+            },
+            "Set_variable_-_varPrevApprovalTeamMembers": {
+              "runAfter": {
+                "Compose_-_concate_the_Prev_ApprovalTeamMembers": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "31eb4353-ecdb-48c7-9073-a1d72c9ec6a1"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "VarPrevApprovalTeamMembers",
+                "value": "@outputs('Compose_-_concate_the_Prev_ApprovalTeamMembers')"
+              }
+            },
+            "List_rows_-_Get_Prev_Approval_Team_Name": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "a4ef7968-2d7f-4cfd-ab0f-a16e269f9bf5"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_master_teamses",
+                  "$select": "almqd_alm_teamname",
+                  "$filter": "almqd_alm_teamid eq '@{triggerOutputs()?['body/almqd_alm_prevapprovalteam']}'"
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps-1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "For_each_-_run_only_once_to_get_Prev_Approval_Team_Name": {
+              "foreach": "@outputs('List_rows_-_Get_Prev_Approval_Team_Name')?['body/value']",
+              "actions": {
+                "Set_variable_-_varPrevApprovalTeamName": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "31eb4353-ecdb-48c7-9073-a1d72c9ec6a1"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "VarPrevApprovalTeamName",
+                    "value": "@items('For_each_-_run_only_once_to_get_Prev_Approval_Team_Name')?['almqd_alm_teamname']"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_Get_Prev_Approval_Team_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a0ad7826-13f0-456d-9307-5870b0029d09"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_Prev_Approval_Team_Name": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(\r\n  trim(\r\n    coalesce(\r\n      triggerOutputs()?['body/almqd_alm_prevapprovalteam'],\r\n      ''\r\n    )\r\n  )\r\n)",
+                  0
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6dad64be-126d-4e67-837a-8e71f8cafaea"
+          },
+          "type": "If"
+        },
+        "Initialize_variable_-_Prev_Approval_User": {
+          "runAfter": {
+            "Condition_-_check_if_Prev_approval_Team_Exists": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "da446b05-65e5-401f-aa77-3de834e270a5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarPrevApprovalUser",
+                "type": "string",
+                "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_prevapprovaluser'],''\r\n)"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_VarReassignedRequest": {
+          "runAfter": {
+            "Condition_-_check_if_new_logsheet_or_revision": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f5806020-4d6c-4997-8e54-03215ac39ea5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarReassignedRequest",
+                "type": "boolean",
+                "value": "@greater(\r\nlength(\r\n    trim(\r\n        concat(\r\n            coalesce(triggerOutputs()?['body/almqd_alm_prevapprovalteam'], ''),\r\n            coalesce(triggerOutputs()?['body/almqd_alm_prevapprovaluser'], ''),\r\n            coalesce(triggerOutputs()?['body/almqd_alm_prevapproveremail'], '')\r\n        )\r\n    )\r\n),0)"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Prev_Approver_Email": {
+          "runAfter": {
+            "Initialize_variable_-_Prev_Approval_User": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a7087e5c-6c52-47b2-889e-ced7d160ce76"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarPrevApproverEmail",
+                "type": "string",
+                "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_prevapproveremail'],''\r\n)"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Approval_Team_Name": {
+          "runAfter": {
+            "Initialize_variable_-_Approval_Team_Members": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fabb2704-3317-4720-b93f-fe40cb330291"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarApprovalTeamName",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Prev_Approval_Team_Name": {
+          "runAfter": {
+            "Initialize_variable_-_Prev_Approval_Team_Members": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e56fb42a-333b-4523-ba68-f6d82f16c7d9"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarPrevApprovalTeamName",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Switch": {
+          "runAfter": {
+            "Compose_-_Email_body_till_banner": [
+              "Succeeded"
+            ]
+          },
+          "cases": {
+            "Case_-_Pending_for_approval": {
+              "case": "Pending for approval",
+              "actions": {
+                "Condition_-_check_if_request_is_Reassigned": {
+                  "actions": {
+                    "Condition_-_check_if_prev_Team_exists": {
+                      "actions": {
+                        "Compose_-_concate_prev_Approval_Team_members_and_new_approval_user": {
+                          "runAfter": {
+                            "Compose_-_Email_Body_main_subject_-_Team_to_user": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "3640b9e7-9e54-42fb-b3e0-98cdc6749ffb"
+                          },
+                          "type": "Compose",
+                          "inputs": "@concat(\r\n  coalesce(variables('VarPrevApprovalTeamMembers'),''),\r\n  ';',\r\n  coalesce(variables('VarApprovalUser'),'')\r\n)"
+                        },
+                        "Send_an_email_(V2)_-_Pending_for_approval_-_Team_to_User": {
+                          "runAfter": {
+                            "Compose_-_concate_prev_Approval_Team_members_and_new_approval_user": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "4ea21500-0340-438a-a2ff-1e5ed31997fc"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_office365-1",
+                              "operationId": "SendEmailV2",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                            },
+                            "parameters": {
+                              "emailMessage/To": "@outputs('Compose_-_concate_prev_Approval_Team_members_and_new_approval_user')",
+                              "emailMessage/Subject": "Update : @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) was under @{variables('VarPrevApprovalTeamName')}, now under @{outputs('Get_user_profile_(V2)_-_Current_Approval_User_Name')?['body/displayName']}",
+                              "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Team_to_user'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Pending_for_Approval)_(Reassigned)')\r\n)}</p>",
+                              "emailMessage/Importance": "Normal"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Compose_-_Email_Body_main_subject_-_Team_to_user": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "aed5f594-9b77-419a-955a-a2f28ae62155"
+                          },
+                          "type": "Compose",
+                          "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi Team,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been re-assigned from Team : <strong>@{variables('VarPrevApprovalTeamName')}</strong> to User:<strong>@{outputs('Get_user_profile_(V2)_-_Current_Approval_User_Name')?['body/displayName']}</strong> for approval.\n<br> Please find the details below: \n</p>\n</td>\n</tr>"
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_Email_table_and_app_link_(Pending_for_Approval)_(Reassigned)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {
+                          "Compose_-_concate_prev_Approval_user_and_new_approval_user": {
+                            "runAfter": {
+                              "Compose_-_Email_Body_main_subject_-_user_to_user": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "d4a5a2a1-b40b-4d10-a068-90d9910e599c"
+                            },
+                            "type": "Compose",
+                            "inputs": "@concat(\r\n  coalesce(variables('VarPrevApprovalUser'),''),\r\n  ';',\r\n  coalesce(variables('VarApprovalUser'),'')\r\n)"
+                          },
+                          "Send_an_email_(V2)_-_Pending_for_approval_-_User_to_User": {
+                            "runAfter": {
+                              "Compose_-_concate_prev_Approval_user_and_new_approval_user": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "4ea21500-0340-438a-a2ff-1e5ed31997fc"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_office365-1",
+                                "operationId": "SendEmailV2",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                              },
+                              "parameters": {
+                                "emailMessage/To": "@outputs('Compose_-_concate_prev_Approval_user_and_new_approval_user')",
+                                "emailMessage/Subject": "Update : @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) was under @{outputs('Get_user_profile_(V2)_-_Prev_Approval_User_Name')?['body/displayName']}, now under  @{outputs('Get_user_profile_(V2)_-_Current_Approval_User_Name')?['body/displayName']}",
+                                "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_user_to_user'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Pending_for_Approval)_(Reassigned)')\r\n)}</p>",
+                                "emailMessage/Importance": "Normal"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Compose_-_Email_Body_main_subject_-_user_to_user": {
+                            "runAfter": {
+                              "Get_user_profile_(V2)_-_Prev_Approval_User_Name": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "4acd2561-fcdd-4611-94a5-94d8a7060f05"
+                            },
+                            "type": "Compose",
+                            "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been re-assigned from User: <strong>@{outputs('Get_user_profile_(V2)_-_Prev_Approval_User_Name')?['body/displayName']}</strong> to User: <strong>@{outputs('Get_user_profile_(V2)_-_Current_Approval_User_Name')?['body/displayName']}</strong> for approval.\n<br> Please find the details below: \n</p>\n</td>\n</tr>"
+                          },
+                          "Get_user_profile_(V2)_-_Prev_Approval_User_Name": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "9d60b8d7-fcfc-43c8-8949-dcadd30acdbf"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_office365users",
+                                "operationId": "UserProfile_V2",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users"
+                              },
+                              "parameters": {
+                                "id": "@variables('VarPrevApprovalUser')"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          }
+                        }
+                      },
+                      "expression": {
+                        "and": [
+                          {
+                            "greater": [
+                              "@length(\r\n  trim(\r\n    coalesce(\r\n      triggerOutputs()?['body/almqd_alm_prevapprovalteam'],\r\n      ''\r\n    )\r\n  )\r\n)",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "f2c27cfe-445f-4c3f-b89c-93104e4f2f7e"
+                      },
+                      "type": "If"
+                    },
+                    "Get_user_profile_(V2)_-_Current_Approval_User_Name": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "3fdac4e9-2104-44c2-b3ab-e0c3cba0ca22"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365users",
+                          "operationId": "UserProfile_V2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users"
+                        },
+                        "parameters": {
+                          "id": "@variables('VarApprovalUser')"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Compose_-_Email_table_and_app_link_(Pending_for_Approval)_(Reassigned)": {
+                      "runAfter": {
+                        "Get_user_profile_(V2)_-_Current_Approval_User_Name": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "80af8d61-fea5-4171-9158-d88b65a8f182"
+                      },
+                      "type": "Compose",
+                      "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalRefNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Logsheet Name\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varLogsheetName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Revision Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisionNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised on\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisedOn')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('VarRevisedByName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{outputs('Get_user_profile_(V2)_-_Current_Approval_User_Name')?['body/displayName']}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Phase\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varApprovalStatus')}\n</td>\n</tr>\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>"
+                    }
+                  },
+                  "runAfter": {},
+                  "else": {
+                    "actions": {
+                      "Condition_-_check_if_Author_Reassigned": {
+                        "actions": {
+                          "Compose_-_Email_Body_main_subject_-_Author_reassignment": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "f74696b3-3b33-43fa-b919-3161043f0900"
+                            },
+                            "type": "Compose",
+                            "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi Team,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been re-assigned from User : <strong>@{variables('VarPrevRevisedByName')}</strong> to User:<strong>@{variables('VarRevisedByName')}</strong> for authoring.\n<br> Please find the details below: \n</p>\n</td>\n</tr>"
+                          },
+                          "Compose_-_Email_table_and_app_link_(Pending_for_Approval)_(Reassigned_Author)": {
+                            "runAfter": {
+                              "Compose_-_Email_Body_main_subject_-_Author_reassignment": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "80af8d61-fea5-4171-9158-d88b65a8f182"
+                            },
+                            "type": "Compose",
+                            "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalRefNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Logsheet Name\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varLogsheetName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Revision Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisionNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised on\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisedOn')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('VarRevisedByName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalBy')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Phase\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varApprovalStatus')}\n</td>\n</tr>\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>"
+                          },
+                          "Send_an_email_(V2)_-_Pending_for_approval_(Author_Reassignmnet)": {
+                            "runAfter": {
+                              "Compose_-_Email_table_and_app_link_(Pending_for_Approval)_(Reassigned_Author)": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "4ea21500-0340-438a-a2ff-1e5ed31997fc"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_office365-1",
+                                "operationId": "SendEmailV2",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                              },
+                              "parameters": {
+                                "emailMessage/To": "@{variables('VarRevisedByEmail')};@{variables('VarPrevRevisedByEmail')}",
+                                "emailMessage/Subject": "Update : @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) authoring is reassigned from @{variables('VarPrevRevisedByName')} to @{variables('VarRevisedByName')}",
+                                "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Author_reassignment'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Pending_for_Approval)_(Reassigned_Author)')\r\n)}</p>",
+                                "emailMessage/Importance": "Normal"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          }
+                        },
+                        "runAfter": {},
+                        "else": {
+                          "actions": {
+                            "Compose_-_Email_Body_main_subject": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "f74696b3-3b33-43fa-b919-3161043f0900"
+                              },
+                              "type": "Compose",
+                              "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi Team,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been submitted for your approval. Please review the submission by accessing the assignment via the link provided at the end of this email.\n</p>\n</td>\n</tr>"
+                            },
+                            "Compose_-_Email_table_and_app_link(Pending_for_Approval)": {
+                              "runAfter": {
+                                "Compose_-_Email_Body_main_subject": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "80af8d61-fea5-4171-9158-d88b65a8f182"
+                              },
+                              "type": "Compose",
+                              "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalRefNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Logsheet Name\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varLogsheetName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Revision Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisionNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised on\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisedOn')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('VarRevisedByName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalBy')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Phase\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varApprovalStatus')}\n</td>\n</tr>\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>"
+                            },
+                            "Compose_-_concate_Approval_Team_Members_and_Approval_User": {
+                              "runAfter": {
+                                "Compose_-_Email_table_and_app_link(Pending_for_Approval)": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "864fc25c-880e-481a-89a0-702ca03ee1ad"
+                              },
+                              "type": "Compose",
+                              "inputs": "@concat(\r\n  coalesce(variables('VarApprovalTeamMembers'),''),\r\n  ';',\r\n  coalesce(variables('VarApprovalUser'),'')\r\n)"
+                            },
+                            "Send_an_email_(V2)_-_Pending_for_approval": {
+                              "runAfter": {
+                                "Compose_-_concate_Approval_Team_Members_and_Approval_User": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "4ea21500-0340-438a-a2ff-1e5ed31997fc"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_office365-1",
+                                  "operationId": "SendEmailV2",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                                },
+                                "parameters": {
+                                  "emailMessage/To": "@outputs('Compose_-_concate_Approval_Team_Members_and_Approval_User')",
+                                  "emailMessage/Subject": "Approval Required: @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) Pending Approval for @{variables('VarApprovalTeamName')}",
+                                  "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject'),\r\n  outputs('Compose_-_Email_table_and_app_link(Pending_for_Approval)')\r\n)}</p>",
+                                  "emailMessage/Importance": "Normal"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          }
+                        },
+                        "expression": {
+                          "and": [
+                            {
+                              "greater": [
+                                "@length(\r\n  variables('VarPrevRevisedByEmail')\r\n)",
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "91413a59-33f5-4a35-bdc2-ea2f93f763c4"
+                        },
+                        "type": "If"
+                      }
+                    }
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@variables('VarReassignedRequest')",
+                          "@true"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "e3398983-8bda-4015-8a17-73e9f80f84d1"
+                  },
+                  "type": "If"
+                }
+              }
+            },
+            "Case_-_Under_Approval": {
+              "case": "Under Approval",
+              "actions": {
+                "Condition_-_Check_if_request_is_reassigned_Under_Verification": {
+                  "actions": {
+                    "Compose_-_concate_prev_approver_email_and_approver_email": {
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_User": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "864fc25c-880e-481a-89a0-702ca03ee1ad"
+                      },
+                      "type": "Compose",
+                      "inputs": "@concat(\r\n  coalesce(variables('VarPrevApproverEmail'),''),\r\n  ';',\r\n  coalesce(variables('VarApproverEmail'),'')\r\n)"
+                    },
+                    "Send_an_email_(V2)_-_Under_Approval_-_User_to_User": {
+                      "runAfter": {
+                        "Compose_-_concate_prev_approver_email_and_approver_email": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "945f54d8-2f49-4c85-bbd0-e9009f2832a8"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365-1",
+                          "operationId": "SendEmailV2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                        },
+                        "parameters": {
+                          "emailMessage/To": "@outputs('Compose_-_concate_prev_approver_email_and_approver_email')",
+                          "emailMessage/Subject": "Update: @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) was Under Review for @{outputs('Get_user_profile_(V2)_-_Prev_Approver_Name')?['body/displayName']} , now its under @{outputs('Get_user_profile_(V2)_-_Approver_Name')?['body/displayName']}",
+                          "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_User'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Under_Verification)')\r\n)}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Compose_-_Email_Body_main_subject_-_User": {
+                      "runAfter": {
+                        "Get_user_profile_(V2)_-_Prev_Approver_Name": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "806e087b-4a9e-4893-bdf9-8691f99e6959"
+                      },
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been re-assigned from User: <strong>@{outputs('Get_user_profile_(V2)_-_Prev_Approver_Name')?['body/displayName']}</strong> to User: <strong>@{outputs('Get_user_profile_(V2)_-_Approver_Name')?['body/displayName']}</strong> for approval.\n<br> Please find the details below: \n</p>\n</td>\n</tr>"
+                    },
+                    "Get_user_profile_(V2)_-_Prev_Approver_Name": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "2815c495-1853-4ee2-b405-ea2de09a926c"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365users",
+                          "operationId": "UserProfile_V2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users"
+                        },
+                        "parameters": {
+                          "id": "@variables('VarPrevApproverEmail')"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Compose_-_Email_table_and_app_link_(Under_Verification)": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {
+                      "Condition_-_check_if_author_reassigned__under_approval": {
+                        "actions": {
+                          "Compose_-_Email_Body_main_subject_-_Author_reassignment_under_approval": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "f74696b3-3b33-43fa-b919-3161043f0900"
+                            },
+                            "type": "Compose",
+                            "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi Team,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been re-assigned from User : <strong>@{variables('VarPrevRevisedByName')}</strong> to User:<strong>@{variables('VarRevisedByName')}</strong> for authoring.\n<br> Please find the details below: \n</p>\n</td>\n</tr>"
+                          },
+                          "Send_an_email_(V2)_-_Pending_for_approval_(Author_Reassignment)_under_approval": {
+                            "runAfter": {
+                              "Compose_-_Email_Body_main_subject_-_Author_reassignment_under_approval": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "4ea21500-0340-438a-a2ff-1e5ed31997fc"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_office365-1",
+                                "operationId": "SendEmailV2",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                              },
+                              "parameters": {
+                                "emailMessage/To": "@{variables('VarRevisedByEmail')};@{variables('VarPrevRevisedByEmail')}",
+                                "emailMessage/Subject": "Update : @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) authoring is reassigned from @{variables('VarPrevRevisedByName')} to @{variables('VarRevisedByName')}",
+                                "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Author_reassignment_under_approval'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Under_Verification)')\r\n)}</p>",
+                                "emailMessage/Importance": "Normal"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          }
+                        },
+                        "runAfter": {},
+                        "else": {
+                          "actions": {
+                            "Condition_-_if_assigned_to_Team": {
+                              "actions": {
+                                "Compose_-_Email_Body_main_subject_-_Team_Members": {
+                                  "runAfter": {},
+                                  "metadata": {
+                                    "operationMetadataId": "65c7a8bc-43c6-467c-ae4a-77cf4d7c9429"
+                                  },
+                                  "type": "Compose",
+                                  "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi Team,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) is under approval of User: <strong>@{outputs('Get_user_profile_(V2)_-_Approver_Name')?['body/displayName']}</strong>.\n<br> Please find the details below: \n</p>\n</td>\n</tr>"
+                                },
+                                "Send_an_email_(V2)_-_Under_Approval_-_Team_Members": {
+                                  "runAfter": {
+                                    "Compose_-_Email_Body_main_subject_-_Team_Members": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "945f54d8-2f49-4c85-bbd0-e9009f2832a8"
+                                  },
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "connectionName": "shared_office365-1",
+                                      "operationId": "SendEmailV2",
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                                    },
+                                    "parameters": {
+                                      "emailMessage/To": "@variables('VarApprovalTeamMembers')",
+                                      "emailMessage/Subject": "Update: @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) is Under Review by @{outputs('Get_user_profile_(V2)_-_Approver_Name')?['body/displayName']}",
+                                      "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Team_Members'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Under_Verification)')\r\n)}</p>",
+                                      "emailMessage/Importance": "Normal"
+                                    },
+                                    "authentication": "@parameters('$authentication')"
+                                  }
+                                }
+                              },
+                              "runAfter": {},
+                              "else": {
+                                "actions": {
+                                  "Compose_-_Email_Body_main_subject_-_Approver": {
+                                    "runAfter": {},
+                                    "metadata": {
+                                      "operationMetadataId": "2890b17b-1898-48e6-bbd3-7c1c150daf7d"
+                                    },
+                                    "type": "Compose",
+                                    "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')})  is successfully under your approval.\n<br> Please find the details below: \n</p>\n</td>\n</tr>"
+                                  },
+                                  "Send_an_email_(V2)_-_Under_Approval_-_Approver_email": {
+                                    "runAfter": {
+                                      "Compose_-_Email_Body_main_subject_-_Approver": [
+                                        "Succeeded"
+                                      ]
+                                    },
+                                    "metadata": {
+                                      "operationMetadataId": "945f54d8-2f49-4c85-bbd0-e9009f2832a8"
+                                    },
+                                    "type": "OpenApiConnection",
+                                    "inputs": {
+                                      "host": {
+                                        "connectionName": "shared_office365-1",
+                                        "operationId": "SendEmailV2",
+                                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                                      },
+                                      "parameters": {
+                                        "emailMessage/To": "@variables('VarApproverEmail')",
+                                        "emailMessage/Subject": "Update: @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) successfully under your approval",
+                                        "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Approver'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Under_Verification)')\r\n)}</p>",
+                                        "emailMessage/Importance": "Normal"
+                                      },
+                                      "authentication": "@parameters('$authentication')"
+                                    }
+                                  }
+                                }
+                              },
+                              "expression": {
+                                "and": [
+                                  {
+                                    "greater": [
+                                      "@length(\r\n  coalesce(variables('VarApprovalTeamMembers'),'')\r\n)",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "b23f506d-5be8-44fa-aa90-6cbe48d19f41"
+                              },
+                              "type": "If"
+                            }
+                          }
+                        },
+                        "expression": {
+                          "and": [
+                            {
+                              "greater": [
+                                "@length(\n  variables('VarPrevRevisedByEmail')\n)",
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "d56a6696-d780-42fa-86e7-e944c7ccd18a"
+                        },
+                        "type": "If"
+                      }
+                    }
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@variables('VarReassignedRequest')",
+                          "@true"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "89fd904b-cb95-40bd-b56f-47f92e7a3a89"
+                  },
+                  "type": "If"
+                },
+                "Get_user_profile_(V2)_-_Approver_Name": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "18d4a1aa-8cb5-42e3-9cbe-9a035d055729"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365users",
+                      "operationId": "UserProfile_V2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users"
+                    },
+                    "parameters": {
+                      "id": "@variables('VarApproverEmail')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Compose_-_Email_table_and_app_link_(Under_Verification)": {
+                  "runAfter": {
+                    "Get_user_profile_(V2)_-_Approver_Name": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "80af8d61-fea5-4171-9158-d88b65a8f182"
+                  },
+                  "type": "Compose",
+                  "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalRefNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Logsheet Name\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varLogsheetName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Revision Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisionNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised on\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisedOn')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('VarRevisedByName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{outputs('Get_user_profile_(V2)_-_Approver_Name')?['body/displayName']}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Phase\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varApprovalStatus')}\n</td>\n</tr>\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>"
+                }
+              }
+            },
+            "Case_-_Returned": {
+              "case": "Returned",
+              "actions": {
+                "Condition_-_check_if_author_reassigned_returned": {
+                  "actions": {
+                    "Compose_-_Email_Body_main_subject_-_Author_reassignment_returned": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "f74696b3-3b33-43fa-b919-3161043f0900"
+                      },
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi Team,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been re-assigned from User : <strong>@{variables('VarPrevRevisedByName')}</strong> to User:<strong>@{variables('VarRevisedByName')}</strong> for authoring.\n<br> Please find the details below: \n</p>\n</td>\n</tr>"
+                    },
+                    "Compose_-_Email_table_and_app_link_returned_(Reassigned_Author)": {
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_Author_reassignment_returned": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "80af8d61-fea5-4171-9158-d88b65a8f182"
+                      },
+                      "type": "Compose",
+                      "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalRefNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Logsheet Name\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varLogsheetName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Revision Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisionNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised on\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisedOn')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('VarRevisedByName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{outputs('Get_user_profile_(V2)_-_Approver_Name_(Returned)')?['body/displayName']}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Phase\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varApprovalStatus')}\n</td>\n</tr>\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>"
+                    },
+                    "Send_an_email_(V2)_-_Pending_for_approval_(Author_Reassignment)_returned": {
+                      "runAfter": {
+                        "Compose_-_Email_table_and_app_link_returned_(Reassigned_Author)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "4ea21500-0340-438a-a2ff-1e5ed31997fc"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365-1",
+                          "operationId": "SendEmailV2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                        },
+                        "parameters": {
+                          "emailMessage/To": "@{variables('VarRevisedByEmail')};@{variables('VarPrevRevisedByEmail')}",
+                          "emailMessage/Subject": "Update : @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) authoring is reassigned from @{variables('VarPrevRevisedByName')} to @{variables('VarRevisedByName')}",
+                          "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Author_reassignment_returned'),\r\n  outputs('Compose_-_Email_table_and_app_link_returned_(Reassigned_Author)')\r\n)}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Get_user_profile_(V2)_-_Approver_Name_(Returned)": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {
+                      "List_rows_-_get_last_audit_Returned": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "116b0777-7151-4487-8617-8535781c8f80"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "almqd_alm_auditlog_logsheettemplateses",
+                            "$filter": "almqd_alm_approvalid eq '@{variables('varApprovalRefNumber')}' and almqd_alm_stage eq 'Approver' and almqd_alm_actiontaken eq 'Returned Request'",
+                            "$orderby": "almqd_alm_actionedon desc\n"
+                          },
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps-1",
+                            "operationId": "ListRecords",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          }
+                        }
+                      },
+                      "Compose_-_Approver_return_Comment": {
+                        "runAfter": {
+                          "List_rows_-_get_last_audit_Returned": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "66eb1f56-bea0-411c-867e-aef215fbbdad"
+                        },
+                        "type": "Compose",
+                        "inputs": "@first(\r\n  outputs('List_rows_-_get_last_audit_Returned')?['body/value']\r\n)?['almqd_alm_usercomments']"
+                      },
+                      "Compose_-_Email_Body_main_subject_-_Revised_by": {
+                        "runAfter": {
+                          "Compose_-_Approver_return_Comment": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "fb41a2cf-64ea-48dd-b66f-c73130581f4d"
+                        },
+                        "type": "Compose",
+                        "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note: @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been returned for correction. Please refer the comments given by approver and make required corrections in the log sheet and resubmit for approval. The assignment can be accessed via the link provided at the end of this email.\n</p>\n</td>\n</tr>"
+                      },
+                      "Compose_-_Email_table_and_app_link_(Returned)": {
+                        "runAfter": {
+                          "Compose_-_Email_Body_main_subject_-_Revised_by": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "80af8d61-fea5-4171-9158-d88b65a8f182"
+                        },
+                        "type": "Compose",
+                        "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalRefNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Logsheet Name\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varLogsheetName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Revision Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisionNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised on\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisedOn')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('VarRevisedByName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approver Comment\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{outputs('Compose_-_Approver_return_Comment')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{outputs('Get_user_profile_(V2)_-_Approver_Name_(Returned)')?['body/displayName']}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Phase\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varApprovalStatus')}\n</td>\n</tr>\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>"
+                      },
+                      "Send_an_email_(V2)_-_Returned": {
+                        "runAfter": {
+                          "Compose_-_Email_table_and_app_link_(Returned)": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "3c703c4f-81c7-479b-b607-34bc0297b77e"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_office365-1",
+                            "operationId": "SendEmailV2",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                          },
+                          "parameters": {
+                            "emailMessage/To": "@variables('VarRevisedByEmail')",
+                            "emailMessage/Subject": "Update: @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) is Returned by @{outputs('Get_user_profile_(V2)_-_Approver_Name_(Returned)')?['body/displayName']}",
+                            "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Revised_by'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Returned)')\r\n)}</p>",
+                            "emailMessage/Importance": "Normal"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    }
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "greater": [
+                          "@length(\n  variables('VarPrevRevisedByEmail')\n)",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "d012ef6b-893d-4834-bb1e-392c0a63e276"
+                  },
+                  "type": "If"
+                },
+                "Get_user_profile_(V2)_-_Approver_Name_(Returned)": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "915a01bc-f8c9-4b55-86bc-d5e0181f9549"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365users",
+                      "operationId": "UserProfile_V2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users"
+                    },
+                    "parameters": {
+                      "id": "@variables('VarApproverEmail')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            },
+            "Case_-_Completed": {
+              "case": "Completed",
+              "actions": {
+                "Compose_-_concate_Approver_Email_and_Revised_by_-_Completed": {
+                  "runAfter": {
+                    "Compose_-_Email_Body_main_subject_-_Completed": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5248cf55-c337-4b8b-bc0e-03d7c8eb1961"
+                  },
+                  "type": "Compose",
+                  "inputs": "@concat(\r\n  coalesce(variables('VarApproverEmail'),''),\r\n  ';',\r\n  coalesce(variables('VarRevisedByEmail'),'')\r\n)"
+                },
+                "Send_an_email_(V2)_-_Completed": {
+                  "runAfter": {
+                    "Compose_-_Email_table_and_app_link_(Completed)": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "58af28f2-2fe5-482f-adda-bd8b3335e696"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365-1",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@outputs('Compose_-_concate_Approver_Email_and_Revised_by_-_Completed')",
+                      "emailMessage/Subject": "Update: @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) is Accepted by @{outputs('Get_user_profile_(V2)_-_Approver_Name_(Completed)')?['body/displayName']}.",
+                      "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Completed'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Completed)')\r\n)}</p>",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Compose_-_Email_Body_main_subject_-_Completed": {
+                  "runAfter": {
+                    "Get_user_profile_(V2)_-_Approver_Name_(Completed)": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b0c9fc89-2355-413c-8d76-ffbe8a1a0cc0"
+                  },
+                  "type": "Compose",
+                  "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n@{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been approved. This log sheet is now available for scheduling and ad hoc assignments.\n</p>\n</td>\n</tr>"
+                },
+                "Get_user_profile_(V2)_-_Approver_Name_(Completed)": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "4d5d01fa-d683-46e5-ab29-cdf8cf6faf51"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365users",
+                      "operationId": "UserProfile_V2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users"
+                    },
+                    "parameters": {
+                      "id": "@variables('VarApproverEmail')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Compose_-_Email_table_and_app_link_(Completed)": {
+                  "runAfter": {
+                    "Compose_-_concate_Approver_Email_and_Revised_by_-_Completed": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "80af8d61-fea5-4171-9158-d88b65a8f182"
+                  },
+                  "type": "Compose",
+                  "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalRefNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Logsheet Name\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varLogsheetName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Revision Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisionNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised on\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisedOn')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('VarRevisedByName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{outputs('Get_user_profile_(V2)_-_Approver_Name_(Completed)')?['body/displayName']}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Phase\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varApprovalStatus')}\n</td>\n</tr>\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>"
+                }
+              }
+            },
+            "Case_-_Cancelled": {
+              "case": "Cancelled",
+              "actions": {
+                "Compose_-_concate_Approver_Email_and_Revised_by_-_Cancelled": {
+                  "runAfter": {
+                    "Compose_-_Email_Body_main_subject_-_Cancelled": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "917d58ca-d200-4751-aaa6-f0224865ef4d"
+                  },
+                  "type": "Compose",
+                  "inputs": "@concat(\r\n  coalesce(variables('VarApproverEmail'),''),\r\n  ';',\r\n  coalesce(variables('VarRevisedByEmail'),'')\r\n)"
+                },
+                "Send_an_email_(V2)_-_Cancelled": {
+                  "runAfter": {
+                    "Compose_-_Email_table_and_app_link_(Cancelled)": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "80e2086c-6af9-4ef1-b7a0-dd14d060a86c"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365-1",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@outputs('Compose_-_concate_Approver_Email_and_Revised_by_-_Cancelled')",
+                      "emailMessage/Subject": "Update: @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) is rejected by @{outputs('Get_user_profile_(V2)_-_Approver_Name_(Cancelled)')?['body/displayName']}.",
+                      "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Cancelled'),\r\n  outputs('Compose_-_Email_table_and_app_link_(Cancelled)')\r\n)}</p>",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Compose_-_Email_Body_main_subject_-_Cancelled": {
+                  "runAfter": {
+                    "Get_user_profile_(V2)_-_Approver_Name_(Cancelled)": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "377b06fc-9be7-4eaf-b3ad-45a1cf24a8a5"
+                  },
+                  "type": "Compose",
+                  "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that change request initiated for @{variables('varLogsheetName')} (@{variables('varApprovalRefNumber')}) has been rejected by the approver.\n</p>\n</td>\n</tr>"
+                },
+                "Get_user_profile_(V2)_-_Approver_Name_(Cancelled)": {
+                  "runAfter": {
+                    "Compose_-_Approver_Cancel_Comment": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8de193f1-62fd-465c-897d-6d1b850bcd8d"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365users",
+                      "operationId": "UserProfile_V2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users"
+                    },
+                    "parameters": {
+                      "id": "@variables('VarApproverEmail')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Compose_-_Email_table_and_app_link_(Cancelled)": {
+                  "runAfter": {
+                    "Compose_-_concate_Approver_Email_and_Revised_by_-_Cancelled": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "80af8d61-fea5-4171-9158-d88b65a8f182"
+                  },
+                  "type": "Compose",
+                  "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varApprovalRefNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Logsheet Name\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varLogsheetName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Revision Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisionNumber')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised on\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varRevisedOn')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Revised by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('VarRevisedByName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approver Comment\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{outputs('Compose_-_Approver_Cancel_Comment')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Approval by\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{outputs('Get_user_profile_(V2)_-_Approver_Name_(Cancelled)')?['body/displayName']}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Phase\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varApprovalStatus')}\n</td>\n</tr>\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>"
+                },
+                "List_rows_-_get_last_audit_Cancelled": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "8f4af101-e6a2-4fdc-aff8-08a1b1f5031e"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "almqd_alm_auditlog_logsheettemplateses",
+                      "$filter": "almqd_alm_approvalid eq '@{variables('varApprovalRefNumber')}' and almqd_alm_stage eq 'Completed' and almqd_alm_actiontaken eq 'Cancelled Logsheet request'",
+                      "$orderby": "almqd_alm_actionedon desc\n"
+                    },
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps-1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    }
+                  }
+                },
+                "Compose_-_Approver_Cancel_Comment": {
+                  "runAfter": {
+                    "List_rows_-_get_last_audit_Cancelled": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "aea2ac59-c9ce-4924-83dc-b655d06160e6"
+                  },
+                  "type": "Compose",
+                  "inputs": "@first(\r\n  outputs('List_rows_-_get_last_audit_Cancelled')?['body/value']\r\n)?['almqd_alm_usercomments']"
+                }
+              }
+            }
+          },
+          "default": {
+            "actions": {}
+          },
+          "expression": "@variables('varApprovalStatus')",
+          "metadata": {
+            "operationMetadataId": "a6fc77bd-ab3a-4806-bead-afe645ae7480"
+          },
+          "type": "Switch"
+        },
+        "List_rows_-_Get_Admin_central_App_ID": {
+          "runAfter": {
+            "Initialize_variable_-_varAppLink": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1f875b6a-f125-489b-adc4-d488354f7faa"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_appidconfigurations",
+              "$filter": "almqd_alm_apptitle eq 'Admin Central' and almqd_alm_template eq null"
+            },
+            "host": {
+              "connectionName": "shared_commondataserviceforapps-1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            }
+          }
+        },
+        "Initialize_variable_-_varAppLink": {
+          "runAfter": {
+            "Initialize_variable_-__varApprovalStatus": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "aaa3a107-64cf-44ac-8fd7-7911f18ef91a"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varAppLink",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "For_each_-_Run_only_once": {
+          "foreach": "@outputs('List_rows_-_Get_Admin_central_App_ID')?['body/value']",
+          "actions": {
+            "Set_variable_-_varAppLink": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "ca8cc0ad-2e68-4baa-803a-8d5b148a2ff5"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "varAppLink",
+                "value": "@concat(\r\n  'https://apps.powerapps.com/play/',\r\n  items('For_each_-_Run_only_once')?['almqd_alm_appid'],\r\n  '?hidenavbar=true'\r\n)"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Get_Admin_central_App_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "196ab61a-9243-4dbf-a4cd-62f8db1f0093"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable_-_varApprovalRefNumber": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "63b46bd1-c40e-44ca-a45a-e27154097712"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varApprovalRefNumber",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_approvalid']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_varLogsheetName": {
+          "runAfter": {
+            "Initialize_variable_-_varApprovalRefNumber": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1f82a480-2c6f-49ca-b894-d8ee8ec9cdc3"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varLogsheetName",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_logsheetname']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_varRevisedOn": {
+          "runAfter": {
+            "Initialize_variable_-_varLogsheetName": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "677a9d29-170d-43e3-95a6-cf41a78b8bd4"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varRevisedOn",
+                "type": "string",
+                "value": "@concat(\r\n  formatDateTime(\r\n    triggerOutputs()?['body/createdon'], \r\n    'dd-MMM-yyyy hh:mm tt'\r\n  ), \r\n  ' (UTC)'\r\n)"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_varApprovalStage": {
+          "runAfter": {
+            "Initialize_variable_-_varApprovalBy": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "330964dd-e19f-4453-b82b-6fd03aef9b93"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varApprovalStage",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_stage']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_Revised_by_email": {
+          "runAfter": {
+            "Initialize_variable_-_varRevisedOn": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "edad8dd3-b057-4e0c-a90b-2b5090e952ef"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarRevisedByEmail",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_revisedbyemail']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-__varApprovalStatus": {
+          "runAfter": {
+            "Initialize_variable_-_varApprovalStage": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2cb2b593-e0fd-4b6b-b93f-c0669d18c713"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varApprovalStatus",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_displaystatus']"
+              }
+            ]
+          }
+        },
+        "Compose_-_Email_body_till_banner": {
+          "runAfter": {
+            "Initialize_variable_-_Prev_Approver_Email": [
+              "Succeeded"
+            ],
+            "Set_variable_-_varApprovalBy": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d27b531a-1abe-42ed-ab0d-a9df758019e8"
+          },
+          "type": "Compose",
+          "inputs": "<meta> \n<meta> \n<meta> \n<meta> \n<title>Email Format</title>\n<!--/*Logsheet Approval Email*/-->\n<style>\n \n  @media (max-width: 580px) {\n \n    .full-view\n \n    {\n \n      width: 100% !important;\n \n      min-width: 100% !important;\n \n      max-width: 100% !important;\n \n    }\n \n    .m-auto\n \n    {\n \n      margin: 0 auto !important;\n \n    }\n \n    .m-0\n \n    {\n \n      margin: 0 0 !important;\n \n    }\n \n    .no-border\n \n    {\n \n      border: 0px !important;\n \n    }\n \n    .pad10 {\n \n      padding: 10px !important;\n \n    }\n \n    .padTop10\n \n    {\n \n      padding: 10px 0 0 0 !important;\n \n    }\n \n    .padTop15\n \n    {\n \n      padding: 15px 0 0 0 !important;\n \n    }\n \n    .mob-font-16\n \n    {\n \n      font-size: 16px !important;\n \n    }\n \n    .mob-font-18\n \n    {\n \n      font-size: 18px !important;\n \n    }\n \n    .align-center\n \n    {\n \n      text-align: center !important;\n \n    }\n \n    .align-left\n \n    {\n \n      text-align: left !important;\n \n    }\n \n    .full-td\n \n    {\n \n      width: 100% !important;\n \n      max-width: 100% !important;\n \n      display: inline-block !important;\n \n    }\n \n    .img-responsive\n \n    {\n \n      width: 100% !important;\n \n      height: auto !important;\n \n    }\n \n    .img-full-responsive\n \n    {\n \n      max-width: 100% !important;\n \n      width: 100% !important;\n \n      height: auto !important;\n \n    }\n \n    .img-semi-responsive\n \n    {\n \n      max-width: 80% !important;\n \n      width: 100% !important;\n \n      height: auto !important;\n \n    }\n \n    .img-half-responsive\n \n    {\n \n      max-width: 50% !important;\n \n      width: 100% !important;\n \n      height: auto !important;\n \n    }\n \n    .container\n \n    {\n \n      width:100% !important;\n \n    }\n \n    .mobile-padding\n \n    {\n \n      padding:20px !important;\n \n    }\n \n    .mobile-text\n \n    {\n \n      font-size:13px !important;\n \n    }\n \n    .mobile-table td\n \n    {\n \n        display:block;\n \n        width:100% !important;\n \n    }\n \n  } \n</style> \n<table class=\"full-view\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"background: #ffffff; margin: 0px; padding: 0px; width: 100%; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;max-width: 800px;\"> \n<tr>\n<td style=\"background:#001a4d; padding:20px;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n<tr>\n<td style=\"color:#ffffff; font-size:15px; font-weight:bold;\">\n  Quality Process Digitization\n</td>\n<td align=\"right\">\n<img src=\"@{variables('VarBannerImagelink')}\" width=\"59\" height=\"32\">\n \n</td>\n</tr>\n</table>\n</td>\n</tr>"
+        },
+        "Set_variable_-_varApprovalBy": {
+          "runAfter": {
+            "Initialize_variable_-_Approver_Email": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d3e04052-7cee-4bdd-9537-c48928cfbeac"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "varApprovalBy",
+            "value": "@if(\r\n  empty(variables('VarApproverEmail')),\r\n  if(\r\n    empty(variables('VarApprovalUser')),\r\n    variables('VarApprovalTeamName'),\r\n    variables('VarApprovalUser')\r\n  )\r\n  ,\r\n  variables('VarApproverEmail')\r\n)"
+          }
+        },
+        "Get_user_profile_(V2)_-_Author_Name": {
+          "runAfter": {
+            "Initialize_variable_-_Revised_by_email": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3921af5a-4e51-468b-b8dd-980d8c67bbfa"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_office365users",
+              "operationId": "UserProfile_V2",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users"
+            },
+            "parameters": {
+              "id": "@triggerOutputs()?['body/almqd_alm_revisedbyemail']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Initialize_variable_-VarRevisedByName": {
+          "runAfter": {
+            "Get_user_profile_(V2)_-_Author_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "bc6e9ebe-7e01-4630-b0ca-08bc4c0280d7"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarRevisedByName",
+                "type": "string",
+                "value": "@outputs('Get_user_profile_(V2)_-_Author_Name')?['body/displayName']"
+              }
+            ]
+          }
+        },
+        "List_rows_-_Get_Banner_Image_blob_path": {
+          "runAfter": {
+            "Initialize_variable_-_VarBannerImagelink": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "db0de058-d1ad-403e-bed5-9f904991ea73"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_appidconfigurations",
+              "$filter": "almqd_alm_apptitle eq 'Email Header Image'"
+            },
+            "host": {
+              "connectionName": "shared_commondataserviceforapps-1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            }
+          }
+        },
+        "For_each_-_Run_only_once_for_path": {
+          "foreach": "@outputs('List_rows_-_Get_Banner_Image_blob_path')?['body/value']",
+          "actions": {
+            "Create_SAS_URI_by_path_(V2)": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "7833d5d1-5c1c-4e60-a3de-777ed78cfcb4"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "storageAccountName": "AccountNameFromSettings",
+                  "path": "@item()?['almqd_alm_templatepath']",
+                  "policy/Permissions": "Read"
+                },
+                "host": {
+                  "connectionName": "shared_azureblob",
+                  "operationId": "CreateShareLinkByPath_V2",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_azureblob"
+                }
+              }
+            },
+            "Set_variable_-_VarBannerImagelink": {
+              "runAfter": {
+                "Create_SAS_URI_by_path_(V2)": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "533a3fa9-83af-4c0e-bc94-a62ae936fc87"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "VarBannerImagelink",
+                "value": "@outputs('Create_SAS_URI_by_path_(V2)')?['body/WebUrl']"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Get_Banner_Image_blob_path": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dcb5a8f7-055b-4590-9791-149153bcc697"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable_-_VarBannerImagelink": {
+          "runAfter": {
+            "For_each_-_Run_only_once": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "46b6e205-8898-49d9-9869-90d61cfbce37"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarBannerImagelink",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_varRevisionNumber": {
+          "runAfter": {
+            "For_each_-_Run_only_once_for_path": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "02d8f37c-8c4d-4e8e-a1e4-fe90ab0bd75c"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varRevisionNumber",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Condition_-_check_if_new_logsheet_or_revision": {
+          "actions": {
+            "Set_variable_-_varRevisionNumber": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "cbc2ed36-3e59-42e4-aac9-91c1748d8983"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "varRevisionNumber",
+                "value": "@string(0)"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_varRevisionNumber": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "List_rows_-_get_logsheet_from_master": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "9a1aaea4-4f53-46b3-9123-43664ecc1d49"
+                },
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "almqd_alm_master_logsheets",
+                    "$filter": "almqd_alm_logsheetid eq '@{triggerOutputs()?['body/almqd_alm_logsheetid']}'"
+                  },
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps-1",
+                    "operationId": "ListRecords",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  }
+                }
+              },
+              "For_each_-_only_once_logsheet": {
+                "foreach": "@outputs('List_rows_-_get_logsheet_from_master')?['body/value']",
+                "actions": {
+                  "Set_variable_-_varRevisionNumber(logsheet_added)": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "c9b2127c-f615-446a-8dac-88ec8600410f"
+                    },
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "varRevisionNumber",
+                      "value": "@string(item()?['almqd_alm_revisionnumber'])"
+                    }
+                  }
+                },
+                "runAfter": {
+                  "List_rows_-_get_logsheet_from_master": [
+                    "Succeeded"
+                  ]
+                },
+                "metadata": {
+                  "operationMetadataId": "97d25cc8-04be-4137-8757-e537b9bbccaf"
+                },
+                "type": "Foreach"
+              }
+            }
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@length(\r\n  coalesce(\r\n    triggerOutputs()?['body/almqd_alm_logsheetid'],\r\n    ''\r\n  )\r\n)",
+                  0
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ca4c2649-3c5d-406c-8fc9-ebda3230a553"
+          },
+          "type": "If"
+        },
+        "Initialize_variable_-_VarPrevRevisedByEmail": {
+          "runAfter": {
+            "Initialize_variable_-_varRevisedOn": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9714914b-c31e-40e9-a7d6-503f2a971670"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarPrevRevisedByEmail",
+                "type": "string",
+                "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_prevauthor'],\r\n  ''\r\n)"
+              }
+            ]
+          }
+        },
+        "Condition_-_check_if_prev_author_exists_and_get_name": {
+          "actions": {
+            "Get_user_profile_(V2)_-_Prev_Author_Name": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "41b3cb89-d7a5-412c-84c5-0203b603117d"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_office365users",
+                  "operationId": "UserProfile_V2",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users"
+                },
+                "parameters": {
+                  "id": "@triggerOutputs()?['body/almqd_alm_prevauthor']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Set_variable_-_VarPrevRevisedByName": {
+              "runAfter": {
+                "Get_user_profile_(V2)_-_Prev_Author_Name": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cd3d31a4-637c-4445-86a4-4469eeec5202"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "VarPrevRevisedByName",
+                "value": "@outputs('Get_user_profile_(V2)_-_Prev_Author_Name')?['body/displayName']"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-VarPrevRevisedByName": [
+              "Succeeded"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(\r\n  variables('VarPrevRevisedByEmail')\r\n)",
+                  0
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "27592281-51e7-4198-b706-6a19bfeda336"
+          },
+          "type": "If"
+        },
+        "Initialize_variable_-VarPrevRevisedByName": {
+          "runAfter": {
+            "Initialize_variable_-_VarPrevRevisedByEmail": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ea13da90-8a3a-41df-8f5b-e5c196922e99"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarPrevRevisedByName",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_-_varApprovalBy": {
+          "runAfter": {
+            "Initialize_variable_-VarRevisedByName": [
+              "Succeeded"
+            ],
+            "Condition_-_check_if_prev_author_exists_and_get_name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a6653edd-7b4f-46b2-8298-edff8e3b7dad"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varApprovalBy",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

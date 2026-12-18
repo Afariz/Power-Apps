@@ -1,0 +1,1293 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_excelonlinebusiness": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_Excel"
+        },
+        "api": {
+          "name": "shared_excelonlinebusiness"
+        }
+      },
+      "shared_onedriveforbusiness": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_Onedrive"
+        },
+        "api": {
+          "name": "shared_onedriveforbusiness"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_sharedoffice365_e7585"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "70031f4d-30e9-4f36-a9d9-ef3bf4e676fe"
+          },
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "FileName",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "Table",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "file": {
+                  "title": "File Content",
+                  "type": "object",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please select file or image",
+                  "x-ms-content-hint": "FILE",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "contentBytes": {
+                      "type": "string",
+                      "format": "byte"
+                    }
+                  }
+                },
+                "text_2": {
+                  "title": "Title",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_3": {
+                  "title": "HierarchyIDs",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_4": {
+                  "title": "Email",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "file",
+                "text_4"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_tables": {
+          "runAfter": {
+            "Initialize_variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a7dad717-16e3-4ad5-81f3-200246a4b260",
+            "tableId": null
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_excelonlinebusiness",
+              "operationId": "GetTables",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+            },
+            "parameters": {
+              "source": "me",
+              "drive": "b!MwvIQZZmekOtwXaQwoPkDYZxP5zFSm5AstzlInX-1UEiHRXQhUsCQJdN4wifBWk_",
+              "file": "@outputs('Create_file')?['body/Id']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Create_file": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "93fcccda-4189-4eda-8dc2-951836e92650"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_onedriveforbusiness",
+              "operationId": "CreateFile",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+            },
+            "parameters": {
+              "folderPath": "/imports",
+              "name": "@{triggerBody()['text']}_@{utcNow()}_.xlsx",
+              "body": "@triggerBody()['file']['contentBytes']"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "contentTransfer": {
+              "transferMode": "Chunked"
+            }
+          }
+        },
+        "Initialize_variable": {
+          "runAfter": {
+            "Initialize_variable_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dd4eea58-c8c0-407d-b69d-77c30e0ceda6"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varResult",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_2": {
+          "runAfter": {
+            "Create_file": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5d8d9b52-5411-4e19-be04-e2e4360f8906"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varEmailLog",
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "Condition:_Table_Error_check": {
+          "actions": {
+            "Set_variable_5": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "bd5446d2-d702-4264-9628-f37f7683215c"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "varResult",
+                "value": "Faulty"
+              }
+            },
+            "Respond_to_a_Power_App_or_flow_2": {
+              "runAfter": {
+                "Set_variable_5": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a47e807f-b3ae-431e-8b58-8fcbd14d0f9e"
+              },
+              "type": "Response",
+              "kind": "PowerApp",
+              "inputs": {
+                "statusCode": 200,
+                "body": {
+                  "result": "@variables('varResult')",
+                  "emaillog": "\"\""
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "title": "Result",
+                      "x-ms-dynamically-added": true,
+                      "type": "string"
+                    },
+                    "emaillog": {
+                      "title": "EmailLog",
+                      "x-ms-dynamically-added": true,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Get_tables": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Condition_4": {
+                "actions": {
+                  "Respond_to_a_Power_App_or_flow_4": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "5141a26d-ed52-49e2-a79d-070a0f75aaed"
+                    },
+                    "type": "Response",
+                    "kind": "PowerApp",
+                    "inputs": {
+                      "statusCode": 200,
+                      "body": {
+                        "result": "Faulty",
+                        "emaillog": "\"\""
+                      },
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "result": {
+                            "title": "Result",
+                            "x-ms-dynamically-added": true,
+                            "type": "string"
+                          },
+                          "emaillog": {
+                            "title": "EmailLog",
+                            "x-ms-dynamically-added": true,
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "runAfter": {},
+                "else": {
+                  "actions": {
+                    "List_rows_present_in_a_table": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "95e3247d-799d-49c9-ba32-34976e428eec",
+                        "tableId": "@first(body('Get_tables')?['value'])?['name']\r\n"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_excelonlinebusiness",
+                          "operationId": "GetItems",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_excelonlinebusiness"
+                        },
+                        "parameters": {
+                          "source": "me",
+                          "drive": "b!MwvIQZZmekOtwXaQwoPkDYZxP5zFSm5AstzlInX-1UEiHRXQhUsCQJdN4wifBWk_",
+                          "file": "/imports/@{outputs('Create_file')?['body/Name']}",
+                          "table": "@first(body('Get_tables')?['value'])?['name']\r\n"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Condition:_Row_data_check": {
+                      "actions": {
+                        "Respond_to_a_Power_App_or_flow_3": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "693a7cd5-7ee2-4d01-8325-71e1e310d3fe"
+                          },
+                          "type": "Response",
+                          "kind": "PowerApp",
+                          "inputs": {
+                            "statusCode": 200,
+                            "body": {
+                              "result": "Faulty",
+                              "emaillog": "\"\""
+                            },
+                            "schema": {
+                              "type": "object",
+                              "properties": {
+                                "result": {
+                                  "title": "Result",
+                                  "x-ms-dynamically-added": true,
+                                  "type": "string"
+                                },
+                                "emaillog": {
+                                  "title": "EmailLog",
+                                  "x-ms-dynamically-added": true,
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_rows_present_in_a_table": [
+                          "Succeeded"
+                        ]
+                      },
+                      "else": {
+                        "actions": {
+                          "Switch": {
+                            "runAfter": {},
+                            "cases": {
+                              "Case": {
+                                "case": "Masteritems",
+                                "actions": {
+                                  "Compose_5": {
+                                    "runAfter": {},
+                                    "metadata": {
+                                      "operationMetadataId": "71dfee5c-f70b-4901-a095-a88cf33922a3"
+                                    },
+                                    "type": "Compose",
+                                    "inputs": "@string(first(outputs('List_rows_present_in_a_table')?['body/value']))"
+                                  },
+                                  "Condition_:_check_if_column_exist": {
+                                    "actions": {
+                                      "Compose:removeDuplicates": {
+                                        "runAfter": {},
+                                        "metadata": {
+                                          "operationMetadataId": "710cb0d1-3d06-43b1-b698-496b49e61b86"
+                                        },
+                                        "type": "Compose",
+                                        "inputs": "@union(\r\n    xpath(xml(json(concat('{\"root\":{\"item\":', string(body('List_rows_present_in_a_table')?['value']), '}}'))), '//item/Items/text()'),\r\n    xpath(xml(json(concat('{\"root\":{\"item\":', string(body('List_rows_present_in_a_table')?['value']), '}}'))), '//item/Items/text()')\r\n)"
+                                      },
+                                      "Condition:CheckDuplpicate": {
+                                        "actions": {
+                                          "Compose": {
+                                            "runAfter": {},
+                                            "metadata": {
+                                              "operationMetadataId": "af430257-2f1f-4f3b-b968-0b02d7dbadb6"
+                                            },
+                                            "type": "Compose",
+                                            "inputs": "@concat(join(outputs('Compose:removeDuplicates'), ';'), ';')"
+                                          },
+                                          "Set_variable": {
+                                            "runAfter": {
+                                              "Condition_3": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "c78c0061-6453-4d3c-ac90-e941a48f9887"
+                                            },
+                                            "type": "SetVariable",
+                                            "inputs": {
+                                              "name": "varResult",
+                                              "value": "@{sub(length(body('List_rows_present_in_a_table')?['value']), length(outputs('Compose:removeDuplicates')))}"
+                                            }
+                                          },
+                                          "List_rows_Check_row": {
+                                            "runAfter": {
+                                              "Compose": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "8c05a707-8253-4b82-9f9e-5d2497f7af16"
+                                            },
+                                            "type": "OpenApiConnection",
+                                            "inputs": {
+                                              "host": {
+                                                "connectionName": "shared_commondataserviceforapps",
+                                                "operationId": "ListRecords",
+                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                              },
+                                              "parameters": {
+                                                "entityName": "almqd_alm_master_masteritemses",
+                                                "$filter": "almqd_alm_mastertitle eq '@{triggerBody()?['text_2']}'"
+                                              },
+                                              "authentication": "@parameters('$authentication')"
+                                            }
+                                          },
+                                          "Condition_3": {
+                                            "actions": {
+                                              "Add_a_new_row_2": {
+                                                "runAfter": {},
+                                                "metadata": {
+                                                  "operationMetadataId": "a7212d05-0bf5-444c-9ff8-95c8081ea058"
+                                                },
+                                                "type": "OpenApiConnection",
+                                                "inputs": {
+                                                  "host": {
+                                                    "connectionName": "shared_commondataserviceforapps",
+                                                    "operationId": "CreateRecord",
+                                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                                  },
+                                                  "parameters": {
+                                                    "entityName": "almqd_alm_master_masteritemses",
+                                                    "item/almqd_alm_masteritems": "@outputs('Compose')",
+                                                    "item/almqd_alm_mastertitle": "@triggerBody()?['text_2']"
+                                                  },
+                                                  "authentication": "@parameters('$authentication')"
+                                                }
+                                              }
+                                            },
+                                            "runAfter": {
+                                              "List_rows_Check_row": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "else": {
+                                              "actions": {
+                                                "Update_a_row_2": {
+                                                  "runAfter": {},
+                                                  "metadata": {
+                                                    "operationMetadataId": "cbbb20f7-d8a6-4eaf-b378-fe789914c198"
+                                                  },
+                                                  "type": "OpenApiConnection",
+                                                  "inputs": {
+                                                    "host": {
+                                                      "connectionName": "shared_commondataserviceforapps",
+                                                      "operationId": "UpdateOnlyRecord",
+                                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                                    },
+                                                    "parameters": {
+                                                      "entityName": "almqd_alm_master_masteritemses",
+                                                      "recordId": "@first(outputs('List_rows_Check_row')?['body/value'])?['almqd_alm_master_masteritemsid']",
+                                                      "item/new_alm_inactive_items": "@first(outputs('List_rows_Check_row')?['body/value'])?['new_alm_inactive_items']",
+                                                      "item/almqd_alm_masterid": "@first(outputs('List_rows_Check_row')?['body/value'])?['almqd_alm_masterid']",
+                                                      "item/almqd_alm_masteritems": "@concat( first(outputs('List_rows_Check_row')?['body/value'])?['almqd_alm_masteritems'] , outputs('Compose'))",
+                                                      "item/almqd_alm_mastertitle": "@first(outputs('List_rows_Check_row')?['body/value'])?['almqd_alm_mastertitle']"
+                                                    },
+                                                    "authentication": "@parameters('$authentication')"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "expression": {
+                                              "equals": [
+                                                "@length(outputs('List_rows_Check_row')?['body/value'])",
+                                                0
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "71d10a64-8ee7-4b70-8190-71d34dc01e39"
+                                            },
+                                            "type": "If"
+                                          },
+                                          "Send_an_email_(V2)": {
+                                            "runAfter": {
+                                              "Compose_4": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "b94f8d1e-5bf0-4328-ad48-d46ab353c6a2"
+                                            },
+                                            "type": "OpenApiConnection",
+                                            "inputs": {
+                                              "host": {
+                                                "connectionName": "shared_office365_1",
+                                                "operationId": "SendEmailV2",
+                                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                                              },
+                                              "parameters": {
+                                                "emailMessage/To": "@triggerBody()['text_4']",
+                                                "emailMessage/Subject": "test",
+                                                "emailMessage/Body": "@concat(\r\n'<div style=\"font-family:Segoe UI,Arial;max-width:460px;margin:auto;background:#ffffff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);overflow:hidden;\">\r\n\r\n<div style=\"background:#d13438;padding:16px 20px;\">\r\n  <p style=\"margin:0;font-size:14px;font-weight:600;color:#ffffff;\">Duplicate Report</p>\r\n  <p style=\"margin:4px 0 0;font-size:11px;color:rgba(255,255,255,0.75);\">Automated import duplicate summary</p>\r\n</div>\r\n\r\n<div style=\"padding:20px;\">\r\n  <p style=\"margin:0 0 6px;font-size:11px;font-weight:600;color:#a19f9d;text-transform:uppercase;letter-spacing:0.5px;\">Duplicate Values Removed</p>\r\n  <div style=\"background:#fafafa;border-left:3px solid #d13438;padding:10px 14px;border-radius:4px;\">\r\n    <p style=\"margin:0;font-size:13px;color:#323130;line-height:1.9;\">',\r\n    replace(replace(replace(string(outputs('Compose:removeDuplicates')), '[\"', ''), '\"]', ''), '\",\"', '<br/>'),\r\n'</p>\r\n  </div>\r\n</div>\r\n\r\n<div style=\"padding:10px 20px;background:#fafafa;border-top:1px solid #edebe9;\">\r\n  <p style=\"margin:0;font-size:11px;color:#c8c6c4;\">This is an automated report</p>\r\n</div>\r\n\r\n</div>'\r\n)",
+                                                "emailMessage/Importance": "Normal"
+                                              },
+                                              "authentication": "@parameters('$authentication')"
+                                            }
+                                          },
+                                          "Compose_AllValue": {
+                                            "runAfter": {
+                                              "Set_variable": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "761144dd-d450-49c3-a92f-9cdcaea30801"
+                                            },
+                                            "type": "Compose",
+                                            "inputs": "@xpath( xml( json( concat('{\"root\":{\"item\":', string(body('List_rows_present_in_a_table')?['value']), '}}') ) ), '//item/items/text()' )"
+                                          },
+                                          "Compose_4": {
+                                            "runAfter": {
+                                              "Compose_AllValue": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "a57a0d45-fbdd-44eb-8087-1cb7a1c40b81"
+                                            },
+                                            "type": "Compose",
+                                            "inputs": "@if(\r\n    greater(length(outputs('Compose_AllValue')), length(outputs('Compose:removeDuplicates'))),\r\n    outputs('Compose:removeDuplicates'),\r\n    json('[]')\r\n)"
+                                          }
+                                        },
+                                        "runAfter": {
+                                          "Set_variable_9": [
+                                            "Failed"
+                                          ]
+                                        },
+                                        "else": {
+                                          "actions": {
+                                            "Compose_3": {
+                                              "runAfter": {},
+                                              "metadata": {
+                                                "operationMetadataId": "af430257-2f1f-4f3b-b968-0b02d7dbadb6"
+                                              },
+                                              "type": "Compose",
+                                              "inputs": "@concat(join(outputs('Compose:removeDuplicates'), ';'), ';')"
+                                            },
+                                            "Set_variable_4": {
+                                              "runAfter": {
+                                                "Condition_2": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "c78c0061-6453-4d3c-ac90-e941a48f9887"
+                                              },
+                                              "type": "SetVariable",
+                                              "inputs": {
+                                                "name": "varResult",
+                                                "value": "Sucess"
+                                              }
+                                            },
+                                            "List_rows_2": {
+                                              "runAfter": {
+                                                "Compose_3": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "8c05a707-8253-4b82-9f9e-5d2497f7af16"
+                                              },
+                                              "type": "OpenApiConnection",
+                                              "inputs": {
+                                                "host": {
+                                                  "connectionName": "shared_commondataserviceforapps",
+                                                  "operationId": "ListRecords",
+                                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                                },
+                                                "parameters": {
+                                                  "entityName": "almqd_alm_master_masteritemses",
+                                                  "$filter": "almqd_alm_mastertitle eq '@{triggerBody()?['text_2']}'"
+                                                },
+                                                "authentication": "@parameters('$authentication')"
+                                              }
+                                            },
+                                            "Condition_2": {
+                                              "actions": {
+                                                "Add_a_new_row": {
+                                                  "runAfter": {},
+                                                  "metadata": {
+                                                    "operationMetadataId": "a7212d05-0bf5-444c-9ff8-95c8081ea058"
+                                                  },
+                                                  "type": "OpenApiConnection",
+                                                  "inputs": {
+                                                    "host": {
+                                                      "connectionName": "shared_commondataserviceforapps",
+                                                      "operationId": "CreateRecord",
+                                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                                    },
+                                                    "parameters": {
+                                                      "entityName": "almqd_alm_master_masteritemses",
+                                                      "item/almqd_alm_masteritems": "@outputs('Compose_3')",
+                                                      "item/almqd_alm_mastertitle": "@triggerBody()?['text_2']"
+                                                    },
+                                                    "authentication": "@parameters('$authentication')"
+                                                  }
+                                                }
+                                              },
+                                              "runAfter": {
+                                                "List_rows_2": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "else": {
+                                                "actions": {
+                                                  "Update_a_row": {
+                                                    "runAfter": {},
+                                                    "metadata": {
+                                                      "operationMetadataId": "8f05724b-291c-4c53-9874-9279071bf42a"
+                                                    },
+                                                    "type": "OpenApiConnection",
+                                                    "inputs": {
+                                                      "host": {
+                                                        "connectionName": "shared_commondataserviceforapps",
+                                                        "operationId": "UpdateOnlyRecord",
+                                                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                                      },
+                                                      "parameters": {
+                                                        "entityName": "almqd_alm_master_masteritemses",
+                                                        "recordId": "@first(outputs('List_rows_2')?['body/value'])?['almqd_alm_master_masteritemsid']",
+                                                        "item/new_alm_inactive_items": "@first(outputs('List_rows_2')?['body/value'])?['new_alm_inactive_items']",
+                                                        "item/almqd_alm_masterid": "@first(outputs('List_rows_2')?['body/value'])?['almqd_alm_masterid']",
+                                                        "item/almqd_alm_masteritems": "@concat( first(outputs('List_rows_2')?['body/value'])?['almqd_alm_masteritems'] , outputs('Compose_3'))",
+                                                        "item/almqd_alm_mastertitle": "@first(outputs('List_rows_2')?['body/value'])?['almqd_alm_mastertitle']"
+                                                      },
+                                                      "authentication": "@parameters('$authentication')"
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "expression": {
+                                                "equals": [
+                                                  "@length(outputs('List_rows_2')?['body/value'])",
+                                                  0
+                                                ]
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "25933fd0-8bb3-431d-8201-ad5201b275f7"
+                                              },
+                                              "type": "If"
+                                            }
+                                          }
+                                        },
+                                        "expression": {
+                                          "greater": [
+                                            "@length( body('List_rows_present_in_a_table')?['value'])",
+                                            "@length(outputs('Compose:removeDuplicates'))"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "b4a0d8c6-3b92-4c30-a6d7-67809e2aa3ff"
+                                        },
+                                        "type": "If"
+                                      },
+                                      "MasterData": {
+                                        "runAfter": {
+                                          "Compose:removeDuplicates": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "5c4cd6fa-5072-47d1-ab6e-6bf8b98b5543"
+                                        },
+                                        "type": "Compose",
+                                        "inputs": "@json(string(outputs('Compose:removeDuplicates')))"
+                                      },
+                                      "Set_variable_9": {
+                                        "runAfter": {
+                                          "Set_variable_8": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "ef681f5c-8f53-4e99-bd29-57167624025c"
+                                        },
+                                        "type": "SetVariable",
+                                        "inputs": {
+                                          "name": "varResult",
+                                          "value": "Success"
+                                        }
+                                      },
+                                      "Set_variable_8": {
+                                        "runAfter": {
+                                          "MasterData": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "ef681f5c-8f53-4e99-bd29-57167624025c"
+                                        },
+                                        "type": "SetVariable",
+                                        "inputs": {
+                                          "name": "varEmailLog",
+                                          "value": "@outputs('Compose:removeDuplicates')"
+                                        }
+                                      }
+                                    },
+                                    "runAfter": {
+                                      "Compose_6": [
+                                        "Succeeded"
+                                      ]
+                                    },
+                                    "else": {
+                                      "actions": {
+                                        "Set_variable_6": {
+                                          "runAfter": {},
+                                          "metadata": {
+                                            "operationMetadataId": "d1ebfbc8-af08-419c-8c22-77887b785557"
+                                          },
+                                          "type": "SetVariable",
+                                          "inputs": {
+                                            "name": "varResult",
+                                            "value": "Faulty"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "expression": {
+                                      "and": [
+                                        {
+                                          "contains": [
+                                            "@string(first(outputs('List_rows_present_in_a_table')?['body/value']))",
+                                            "Items"
+                                          ]
+                                        },
+                                        {
+                                          "not": {
+                                            "equals": [
+                                              "@length(union(\r\n    xpath(xml(json(concat('{\"root\":{\"item\":', string(body('List_rows_present_in_a_table')?['value']), '}}'))), '//item/Items/text()'),\r\n    xpath(xml(json(concat('{\"root\":{\"item\":', string(body('List_rows_present_in_a_table')?['value']), '}}'))), '//item/Items/text()')\r\n))",
+                                              0
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "metadata": {
+                                      "operationMetadataId": "1f8c20d0-1679-40bd-9a2c-b7d859068432"
+                                    },
+                                    "type": "If"
+                                  },
+                                  "Compose_6": {
+                                    "runAfter": {
+                                      "Compose_5": [
+                                        "Succeeded"
+                                      ]
+                                    },
+                                    "metadata": {
+                                      "operationMetadataId": "8e131c24-5c9f-4abe-9349-2fe5db8ebdf6"
+                                    },
+                                    "type": "Compose",
+                                    "inputs": "@length(union(\r\n    xpath(xml(json(concat('{\"root\":{\"item\":', string(body('List_rows_present_in_a_table')?['value']), '}}'))), '//item/Items/text()'),\r\n    xpath(xml(json(concat('{\"root\":{\"item\":', string(body('List_rows_present_in_a_table')?['value']), '}}'))), '//item/Items/text()')\r\n))"
+                                  }
+                                }
+                              },
+                              "Case_2": {
+                                "case": "Team",
+                                "actions": {
+                                  "Condition_:_check_column": {
+                                    "actions": {
+                                      "Compose:_Emaildata": {
+                                        "runAfter": {},
+                                        "metadata": {
+                                          "operationMetadataId": "ddc2e8d7-c670-4887-bcbf-c1d2d2dca18a"
+                                        },
+                                        "type": "Compose",
+                                        "inputs": "@outputs('List_rows_present_in_a_table')?['body/value']"
+                                      },
+                                      "List_rows": {
+                                        "runAfter": {
+                                          "Compose:_Emaildata": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "4090e3f9-a104-4a17-99bb-b40ffd4afc82"
+                                        },
+                                        "type": "OpenApiConnection",
+                                        "inputs": {
+                                          "host": {
+                                            "connectionName": "shared_commondataserviceforapps",
+                                            "operationId": "ListRecords",
+                                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                          },
+                                          "parameters": {
+                                            "entityName": "almqd_alm_usermanagements",
+                                            "$select": "almqd_alm_useremail, almqd_alm_hierarchyid,almqd_alm_role"
+                                          },
+                                          "authentication": "@parameters('$authentication')"
+                                        }
+                                      },
+                                      "Select_Dataverse": {
+                                        "runAfter": {
+                                          "List_rows": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "72e73fdf-2766-4038-bf47-cdb767def794"
+                                        },
+                                        "type": "Select",
+                                        "inputs": {
+                                          "from": "@outputs('List_rows')?['body/value']",
+                                          "select": "@toLower(item()?['almqd_alm_useremail'])"
+                                        }
+                                      },
+                                      "Select_Excel": {
+                                        "runAfter": {
+                                          "Select_Dataverse": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "2a5ae6d9-c4cc-4032-bda8-dfe502018844"
+                                        },
+                                        "type": "Select",
+                                        "inputs": {
+                                          "from": "@outputs('Compose:_Emaildata')",
+                                          "select": "@toLower(item()?['UserEmails'])"
+                                        }
+                                      },
+                                      "Compose:Exists": {
+                                        "runAfter": {
+                                          "Select_Excel": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "6cdf8e08-4d19-4632-8790-b446b6284e7e"
+                                        },
+                                        "type": "Compose",
+                                        "inputs": "@intersection(body('Select_Excel'), body('Select_Dataverse'))"
+                                      },
+                                      "Compose:Notexist": {
+                                        "runAfter": {
+                                          "Compose:Exists": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "d2cc8633-5807-4bc3-bd5d-190181641905"
+                                        },
+                                        "type": "Compose",
+                                        "inputs": "@skip(\r\n    union(\r\n        body('Select_Excel'),\r\n        intersection(body('Select_Excel'), body('Select_Dataverse'))\r\n    ),\r\n    length(intersection(body('Select_Excel'), body('Select_Dataverse')))\r\n)"
+                                      },
+                                      "Filter_array_3": {
+                                        "runAfter": {
+                                          "Compose:Notexist": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "1bcddae4-6d08-48c5-a3e8-1bbacb6eaf49"
+                                        },
+                                        "type": "Query",
+                                        "inputs": {
+                                          "from": "@body('Select_Excel')",
+                                          "where": "@not(contains(body('Select_Dataverse'), item()))"
+                                        }
+                                      },
+                                      "Parse_JSON": {
+                                        "runAfter": {
+                                          "Filter_array_3": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "25e46379-3224-430c-b446-72182954ce44"
+                                        },
+                                        "type": "ParseJson",
+                                        "inputs": {
+                                          "content": "@triggerBody()['text_3']",
+                                          "schema": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "Value": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "Select_HierarchyIDs": {
+                                        "runAfter": {
+                                          "Parse_JSON": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "5d185b9a-599f-478a-91df-17426c37c9f8"
+                                        },
+                                        "type": "Select",
+                                        "inputs": {
+                                          "from": "@body('Parse_JSON')",
+                                          "select": "@item()?['almqd_hierarchyid']"
+                                        }
+                                      },
+                                      "Filter_array": {
+                                        "runAfter": {
+                                          "Select_HierarchyIDs": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "3cffd61b-a30f-4e33-a3ef-f1d9e7fde3b8"
+                                        },
+                                        "type": "Query",
+                                        "inputs": {
+                                          "from": "@body('List_rows')?['value']",
+                                          "where": "@or(\n    and(\n        empty(item()?['almqd_alm_hierarchyID']),\n        equals(item()?['almqd_alm_role'], 'Admin')\n    ),\n    contains(body('Select_HierarchyIDs'), item()?['almqd_alm_hierarchyID'])\n)"
+                                        }
+                                      },
+                                      "Filter_array_2": {
+                                        "runAfter": {
+                                          "Filter_array": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "4568d38b-b565-4647-ac0a-ddb2e85f42e4"
+                                        },
+                                        "type": "Query",
+                                        "inputs": {
+                                          "from": "@body('Filter_array')",
+                                          "where": "@contains(body('Select_Excel'), toLower(item()?['almqd_alm_useremail']))"
+                                        }
+                                      },
+                                      "Condition": {
+                                        "actions": {
+                                          "Set_variable_3": {
+                                            "runAfter": {},
+                                            "metadata": {
+                                              "operationMetadataId": "b334d7f3-e16a-420a-ad28-dafd443740b8"
+                                            },
+                                            "type": "SetVariable",
+                                            "inputs": {
+                                              "name": "varResult",
+                                              "value": "Success"
+                                            }
+                                          },
+                                          "Append_to_array_variable": {
+                                            "runAfter": {
+                                              "Set_variable_3": [
+                                                "Succeeded"
+                                              ]
+                                            },
+                                            "metadata": {
+                                              "operationMetadataId": "10266577-6fd7-4881-ad59-962f76f50803"
+                                            },
+                                            "type": "AppendToArrayVariable",
+                                            "inputs": {
+                                              "name": "varEmailLog",
+                                              "value": {
+                                                "PatchEmail": "@{outputs('Compose:Exists')}"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "runAfter": {
+                                          "LoweringExi": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "else": {
+                                          "actions": {
+                                            "Compose:_NotinHierarchy": {
+                                              "runAfter": {},
+                                              "metadata": {
+                                                "operationMetadataId": "33b7dc3a-847d-4bed-b292-b7d12a13d561"
+                                              },
+                                              "type": "Compose",
+                                              "inputs": "@xpath(xml(json(concat('{\"root\":{\"item\":', string(outputs('Compose:Exists')), '}}'))), concat('//item[not(contains(\"', join(xpath(xml(json(concat('{\"root\":{\"item\":', string(outputs('LoweringExi')), '}}'))), '//item/almqd_alm_useremail/text()'), ','), '\",text()))]/text()'))"
+                                            },
+                                            "Set_variable_2": {
+                                              "runAfter": {
+                                                "Compose:_FinalEmail": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "5005946f-8e45-4a84-90c8-4555e1867d69"
+                                              },
+                                              "type": "SetVariable",
+                                              "inputs": {
+                                                "name": "varResult",
+                                                "value": "Success"
+                                              }
+                                            },
+                                            "Compose:_FinalEmail": {
+                                              "runAfter": {
+                                                "Compose:_NotinHierarchy": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "871e5979-5953-4ca5-bb2b-de1d0ba6e060"
+                                              },
+                                              "type": "Compose",
+                                              "inputs": "@intersection(outputs('Compose:Exists'), xpath(xml(json(concat('{\"root\":{\"item\":', string(outputs('LoweringExi')), '}}'))), '//item/almqd_alm_useremail/text()'))\n"
+                                            },
+                                            "Append_to_array_variable_2": {
+                                              "runAfter": {
+                                                "Set_variable_2": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "e2e3ee27-8025-4511-932c-acf607563e30"
+                                              },
+                                              "type": "AppendToArrayVariable",
+                                              "inputs": {
+                                                "name": "varEmailLog",
+                                                "value": {
+                                                  "PatchEmail": "@{outputs('Compose:_FinalEmail')}",
+                                                  "HierarchyLog": "@{outputs('Compose:_NotinHierarchy')}",
+                                                  "NotExist": "@{body('Filter_array_3')}"
+                                                }
+                                              }
+                                            },
+                                            "Send_an_email_(V2)_2": {
+                                              "runAfter": {
+                                                "Append_to_array_variable_2": [
+                                                  "Succeeded"
+                                                ]
+                                              },
+                                              "metadata": {
+                                                "operationMetadataId": "33d491c6-b231-44a4-b450-24a6a2436bde"
+                                              },
+                                              "type": "OpenApiConnection",
+                                              "inputs": {
+                                                "host": {
+                                                  "connectionName": "shared_office365_1",
+                                                  "operationId": "SendEmailV2",
+                                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                                                },
+                                                "parameters": {
+                                                  "emailMessage/To": "@{triggerBody()['text_4']};afariz.abdul@novigosolutions.com",
+                                                  "emailMessage/Subject": "Members Upload Validation Report - @{string(first(outputs('Select_HierarchyIDs')?['body']))}",
+                                                  "emailMessage/Body": "@concat(\n'<div style=\"font-family:Segoe UI,Arial;max-width:460px;margin:auto;background:#ffffff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);overflow:hidden;\">\n\n<div style=\"background:#d13438;padding:16px 20px;\">\n  <p style=\"margin:0;font-size:14px;font-weight:600;color:#ffffff;\">Validation Report</p>\n  <p style=\"margin:4px 0 0;font-size:11px;color:#ffffff;\">Automated import validation summary</p>\n</div>\n<div>\n  <p style=\"margin:0;font-size:14px;font-weight:600;color:#100f0f;\">Upload Validation Results</p>\n  <p style=\"margin:4px 0 0;font-size:11px;color:#100f0f;\">The uploaded file was processed. Some records failed validation. Please review the details below.</p>\n</div>\n<br>\n\n<div style=\"padding:20px;\">',\n\nif(\n  empty(outputs('Compose:_NotinHierarchy')),\n  '',\n  concat(\n    '<p style=\"margin:0 0 6px;font-size:11px;font-weight:600;color:#a19f9d;text-transform:uppercase;letter-spacing:0.5px;\">Users not mapped to hierarchy</p>',\n    '<div style=\"background:#fafafa;border-left:3px solid #d13438;padding:10px 14px;border-radius:4px;margin-bottom:16px;\">',\n    '<p style=\"margin:0;font-size:13px;color:#323130;line-height:1.9;\">',\n    replace(replace(replace(string(outputs('Compose:_NotinHierarchy')), '[\"', ''), '\"]', ''), '\",\"', '<br/>'),\n    '</p></div>'\n  )\n),\n\nif(\n  empty(body('Filter_array_3')),\n  '',\n  concat(\n    '<p style=\"margin:0 0 6px;font-size:11px;font-weight:600;color:#a19f9d;text-transform:uppercase;letter-spacing:0.5px;\">Users not found in system</p>',\n    '<div style=\"background:#fafafa;border-left:3px solid #ffb900;padding:10px 14px;border-radius:4px;margin-bottom:16px;\">',\n    '<p style=\"margin:0;font-size:13px;color:#323130;line-height:1.9;\">',\n    replace(replace(replace(string(body('Filter_array_3')), '[\"', ''), '\"]', ''), '\",\"', '<br/>'),\n    '</p></div>'\n  )\n),\n\nif(\n  and(empty(outputs('Compose:_NotinHierarchy')), empty(body('Filter_array_3'))),\n  '<p style=\"margin:0;font-size:13px;color:#107c10;font-weight:600;\">All emails are valid</p>',\n  ''\n),\n\n'</div>\n\n<div style=\"padding:10px 20px;background:#fafafa;border-top:1px solid #edebe9;\">\n  <p style=\"margin:0;font-size:11px;color:#c8c6c4;\">This is an automated report</p>\n</div>\n\n</div>'\n)",
+                                                  "emailMessage/Importance": "Normal"
+                                                },
+                                                "authentication": "@parameters('$authentication')"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "expression": {
+                                          "equals": [
+                                            "@length(body('Filter_array_2'))",
+                                            "@length(body('Select_Excel'))"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "b1124c71-30b0-4279-bd6b-a3d971320c67"
+                                        },
+                                        "type": "If"
+                                      },
+                                      "LoweringExi": {
+                                        "runAfter": {
+                                          "Filter_array_2": [
+                                            "Succeeded"
+                                          ]
+                                        },
+                                        "metadata": {
+                                          "operationMetadataId": "0709d833-17d8-44eb-b6cd-79ee02bb7126"
+                                        },
+                                        "type": "Compose",
+                                        "inputs": "@toLower(string( body('Filter_array_2'))) "
+                                      }
+                                    },
+                                    "runAfter": {},
+                                    "else": {
+                                      "actions": {
+                                        "Set_variable_7": {
+                                          "runAfter": {},
+                                          "metadata": {
+                                            "operationMetadataId": "c2504b59-e0c5-4234-8449-5b3c75975abb"
+                                          },
+                                          "type": "SetVariable",
+                                          "inputs": {
+                                            "name": "varResult",
+                                            "value": "Faulty"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "expression": {
+                                      "and": [
+                                        {
+                                          "contains": [
+                                            "@string(first(outputs('List_rows_present_in_a_table')?['body/value']))",
+                                            "UserEmails"
+                                          ]
+                                        },
+                                        {
+                                          "not": {
+                                            "equals": [
+                                              "@length(union(\r\n    xpath(xml(json(concat('{\"root\":{\"item\":', string(body('List_rows_present_in_a_table')?['value']), '}}'))), '//item/UserEmails/text()'),\r\n    xpath(xml(json(concat('{\"root\":{\"item\":', string(body('List_rows_present_in_a_table')?['value']), '}}'))), '//item/UserEmails/text()')\r\n))",
+                                              0
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "metadata": {
+                                      "operationMetadataId": "7cd2df7e-f8d4-48fc-8078-c6d596f06829"
+                                    },
+                                    "type": "If"
+                                  }
+                                }
+                              }
+                            },
+                            "default": {
+                              "actions": {}
+                            },
+                            "expression": "@triggerBody()['text_1']",
+                            "metadata": {
+                              "operationMetadataId": "d0443692-3cf2-4a4b-9c53-715643761dcf"
+                            },
+                            "type": "Switch"
+                          },
+                          "Compose_2": {
+                            "runAfter": {
+                              "Switch": [
+                                "Succeeded",
+                                "Skipped"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "aa4002dd-0285-43c3-8409-b9dfe1d60a18"
+                            },
+                            "type": "Compose",
+                            "inputs": "@variables('varEmailLog')"
+                          },
+                          "Respond_to_a_Power_App_or_flow": {
+                            "runAfter": {
+                              "Compose_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "963a05b1-af60-47f7-a4e6-c76f1f7509e8"
+                            },
+                            "type": "Response",
+                            "kind": "PowerApp",
+                            "inputs": {
+                              "statusCode": 200,
+                              "body": {
+                                "result": "@variables('varResult')",
+                                "emaillog": "@{outputs('Compose_2')}"
+                              },
+                              "schema": {
+                                "type": "object",
+                                "properties": {
+                                  "result": {
+                                    "title": "Result",
+                                    "x-ms-dynamically-added": true,
+                                    "type": "string"
+                                  },
+                                  "emaillog": {
+                                    "title": "EmailLog",
+                                    "x-ms-dynamically-added": true,
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "expression": {
+                        "equals": [
+                          "@length(outputs('List_rows_present_in_a_table')?['body/value'])",
+                          0
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "67d936ba-f708-4207-b986-00d34f9c8c9d"
+                      },
+                      "type": "If"
+                    }
+                  }
+                },
+                "expression": {
+                  "equals": [
+                    "@length(outputs('Get_tables')?['body/value'])",
+                    0
+                  ]
+                },
+                "metadata": {
+                  "operationMetadataId": "004435dd-b941-4e5d-b7c9-6cd450c519e9"
+                },
+                "type": "If"
+              }
+            }
+          },
+          "expression": {
+            "equals": [
+              "@length(outputs('Get_tables')?['body/value'])",
+              0
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2cc8ea7e-b1f7-4bf0-a8ac-c0dbd9cb133e"
+          },
+          "type": "If"
+        },
+        "Delete_file": {
+          "runAfter": {
+            "Delay": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3df94086-050e-4c8a-8bc5-38d0c27c0d4b"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_onedriveforbusiness",
+              "operationId": "DeleteFile",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+            },
+            "parameters": {
+              "id": "@outputs('Create_file')?['body/Id']"
+            },
+            "authentication": "@parameters('$authentication')",
+            "retryPolicy": {
+              "type": "fixed",
+              "count": 5,
+              "interval": "PT20S"
+            }
+          }
+        },
+        "Delay": {
+          "runAfter": {
+            "Condition:_Table_Error_check": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "be3e1376-26e1-4e74-86e9-f5cf0f6b0eeb"
+          },
+          "type": "Wait",
+          "inputs": {
+            "interval": {
+              "count": 3,
+              "unit": "Minute"
+            }
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,313 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.26114.157" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26114.157" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26121.00134">
+  <SolutionManifest>
+    <UniqueName>ALMAdminCentral</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="ALM Admin Central" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions />
+    <Version>1.6</Version>
+    <Managed>0</Managed>
+    <Publisher>
+      <UniqueName>ALMQD</UniqueName>
+      <LocalizedNames>
+        <LocalizedName description="ALMQD" languagecode="1033" />
+      </LocalizedNames>
+      <Descriptions>
+        <Description description="ALMQD" languagecode="1033" />
+      </Descriptions>
+      <EMailAddress xsi:nil="true"></EMailAddress>
+      <SupportingWebsiteUrl xsi:nil="true"></SupportingWebsiteUrl>
+      <CustomizationPrefix>almqd</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>36168</CustomizationOptionValuePrefix>
+      <Addresses>
+        <Address>
+          <AddressNumber>1</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+        <Address>
+          <AddressNumber>2</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+      </Addresses>
+    </Publisher>
+    <RootComponents>
+      <RootComponent type="29" id="{00853acb-d316-f111-8341-70a8a5224032}" behavior="0" />
+      <RootComponent type="29" id="{161e61d7-3f03-f111-8406-70a8a51d712e}" behavior="0" />
+      <RootComponent type="29" id="{16d2a285-ba2c-f111-8341-70a8a5224032}" behavior="0" />
+      <RootComponent type="29" id="{414615f0-3911-f111-8341-70a8a5224032}" behavior="0" />
+      <RootComponent type="29" id="{5e3b2e54-3f03-f111-8406-70a8a51d712e}" behavior="0" />
+      <RootComponent type="29" id="{5f07905b-7d20-f111-8341-70a8a5224032}" behavior="0" />
+      <RootComponent type="29" id="{9dd09801-ab60-f111-ab0b-70a8a57cb1bc}" behavior="0" />
+      <RootComponent type="29" id="{decebc7f-4e1c-f111-8341-70a8a5224032}" behavior="0" />
+      <RootComponent type="29" id="{f6da7bd6-a847-f111-bec6-70a8a52bb57e}" behavior="0" />
+      <RootComponent type="300" schemaName="almqd_almadmincentral_81e87" behavior="0" />
+    </RootComponents>
+    <MissingDependencies>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_appidconfiguration" displayName="ALM_AppIDConfiguration" solution="Active" />
+        <Dependent type="29" displayName="Task Status Notification Flow" id="{00853acb-d316-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_appidconfiguration" displayName="ALM_AppIDConfiguration" solution="Active" />
+        <Dependent type="29" displayName="ALM_Dataverse_MSGroups_Sync_Flow" id="{414615f0-3911-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_appidconfiguration" displayName="ALM_AppIDConfiguration" solution="Active" />
+        <Dependent type="29" displayName="Approval Status Notification Flow" id="{5f07905b-7d20-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_appidconfiguration" displayName="ALM_AppIDConfiguration" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_auditlog_logsheettemplates" displayName="ALM_AuditLog_LogsheetTemplates" solution="Active" />
+        <Dependent type="29" displayName="Approval Status Notification Flow" id="{5f07905b-7d20-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_auditlog_logsheettemplates" displayName="ALM_AuditLog_LogsheetTemplates" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_auditlog_tasktracker" displayName="ALM_AuditLog_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="Task Status Notification Flow" id="{00853acb-d316-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_autoscheduler" displayName="ALM_AutoScheduler" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_logsheettemplateapprovals" displayName="ALM_LogsheetTemplateApprovals" solution="Active" />
+        <Dependent type="29" displayName="Approval Status Notification Flow" id="{5f07905b-7d20-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_logsheettemplateapprovals" displayName="ALM_LogsheetTemplateApprovals" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_mapping_linehierarchy" displayName="ALM_Mapping_LineHierarchy" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_areadepartment" displayName="ALM_Master_Area/Department" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_hierarchy" displayName="ALM_Master_Hierarchy" solution="Active" />
+        <Dependent type="29" displayName="Task Status Notification Flow" id="{00853acb-d316-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_hierarchy" displayName="ALM_Master_Hierarchy" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_line" displayName="ALM_Master_Line" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_location" displayName="ALM_Master_Location" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_logsheet" displayName="ALM_Master_Logsheet" solution="Active" />
+        <Dependent type="29" displayName="Approval Status Notification Flow" id="{5f07905b-7d20-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_logsheet" displayName="ALM_Master_Logsheet" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_machine" displayName="ALM_Master_Machine" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_masteritems" displayName="ALM_Master_MasterItems" solution="Active" />
+        <Dependent type="29" displayName="Import_excel_to_Dataverse_flow" id="{decebc7f-4e1c-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_masteritems" displayName="ALM_Master_MasterItems" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_plantregion" displayName="ALM_Master_Plant/Region" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_qrcode" displayName="ALM_Master_QRCode" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_sitebusinessunit" displayName="ALM_Master_Site/BusinessUnit" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_teams" displayName="ALM_Master_Teams" solution="Active" />
+        <Dependent type="29" displayName="Approval Status Notification Flow" id="{5f07905b-7d20-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_teams" displayName="ALM_Master_Teams" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_scheduledgroups" displayName="ALM_ScheduledGroups" solution="Active" />
+        <Dependent type="29" displayName="Task Status Notification Flow" id="{00853acb-d316-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_scheduledgroups" displayName="ALM_ScheduledGroups" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_synctables" displayName="ALM_SyncTables" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_tasktracker" displayName="ALM_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="Task Status Notification Flow" id="{00853acb-d316-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_tasktracker" displayName="ALM_TaskTracker" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_team_members" displayName="ALM_Team_Members" solution="Active" />
+        <Dependent type="29" displayName="Task Status Notification Flow" id="{00853acb-d316-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_team_members" displayName="ALM_Team_Members" solution="Active" />
+        <Dependent type="29" displayName="Approval Status Notification Flow" id="{5f07905b-7d20-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_team_members" displayName="ALM_Team_Members" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_usermanagement" displayName="ALM_UserManagement" solution="Active" />
+        <Dependent type="29" displayName="ALM_Dataverse_MSGroups_Sync_Flow" id="{414615f0-3911-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_usermanagement" displayName="ALM_UserManagement" solution="Active" />
+        <Dependent type="29" displayName="Import_excel_to_Dataverse_flow" id="{decebc7f-4e1c-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_usermanagement" displayName="ALM_UserManagement" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="almqd_alm_delete" displayName="alm_Delete" parentSchemaName="almqd_alm_usermanagement" parentDisplayName="ALM_UserManagement" solution="Active" />
+        <Dependent type="29" displayName="ALM_Dataverse_MSGroups_Sync_Flow" id="{414615f0-3911-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="almqd_alm_displaystatus" displayName="alm_DisplayStatus" parentSchemaName="almqd_alm_tasktracker" parentDisplayName="ALM_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="Task Status Notification Flow" id="{00853acb-d316-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="almqd_alm_isrunflow" displayName="alm_IsRunFlow" parentSchemaName="almqd_alm_logsheettemplateapprovals" parentDisplayName="ALM_LogsheetTemplateApprovals" solution="Active" />
+        <Dependent type="29" displayName="Approval Status Notification Flow" id="{5f07905b-7d20-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="almqd_alm_isrunflow" displayName="alm_isRunFlow" parentSchemaName="almqd_alm_tasktracker" parentDisplayName="ALM_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="Task Status Notification Flow" id="{00853acb-d316-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="almqd_alm_useremail" displayName="alm_UserEmail" parentSchemaName="almqd_alm_usermanagement" parentDisplayName="ALM_UserManagement" solution="Active" />
+        <Dependent type="29" displayName="ALM_Dataverse_MSGroups_Sync_Flow" id="{414615f0-3911-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="alm_alm.Controls.ALMSidebarV2" displayName="alm_alm.Controls.ALMSidebarV2" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_alm.ALMTemplateCreationPCFType1V3" displayName="almqd_alm.ALMTemplateCreationPCFType1V3" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_alm.ALMTemplateCreationPCFType2V3" displayName="almqd_alm.ALMTemplateCreationPCFType2V3" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_alm.ALMTemplateCreationPCFType3V4" displayName="almqd_alm.ALMTemplateCreationPCFType3V4" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_alm.Controls.ALMFormHeaderV11" displayName="almqd_alm.Controls.ALMFormHeaderV11" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_alm.Controls.ALMLSFormFooterV12" displayName="almqd_alm.Controls.ALMLSFormFooterV12" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_alm.Controls.ALMTemplateCreationPCFType4V3" displayName="almqd_alm.Controls.ALMTemplateCreationPCFType4V3" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_LogSheet.ALMLogSheetFormPCFType1V4" displayName="almqd_LogSheet.ALMLogSheetFormPCFType1V4" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_LogSheet.ALMLogSheetFormPCFType2V42" displayName="almqd_LogSheet.ALMLogSheetFormPCFType2V42" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_LogSheet.ALMLogSheetFormPCFType3V4" displayName="almqd_LogSheet.ALMLogSheetFormPCFType3V4" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_LogSheet.ALMLogSheetFormPCFType4V4" displayName="almqd_LogSheet.ALMLogSheetFormPCFType4V4" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_PCFGallerySamples.ALMQRCodeGeneratorV1" displayName="almqd_PCFGallerySamples.ALMQRCodeGeneratorV1" solution="Active" />
+        <Dependent type="300" schemaName="almqd_almadmincentral_81e87" displayName="Admin Central" />
+      </MissingDependency>
+    </MissingDependencies>
+  </SolutionManifest>
+</ImportExportXml>

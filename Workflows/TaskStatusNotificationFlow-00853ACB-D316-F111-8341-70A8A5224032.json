@@ -1,0 +1,1838 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_MS_Dataverse"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_office365-1": {
+        "api": {
+          "name": "shared_office365"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_sharedoffice365_e7585"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_azureblob": {
+        "api": {
+          "name": "shared_azureblob"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ConRef_AC_AzureBlob"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_office365users": {
+        "api": {
+          "name": "shared_office365users"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_Office365_Users"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "almqd_alm_tasktracker",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "almqd_alm_isrunflow,almqd_alm_displaystatus",
+              "subscriptionRequest/filterexpression": "almqd_alm_isrunflow eq true"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "1a4b97f1-9b29-4acd-8513-dcd9dc50a6a0"
+          }
+        }
+      },
+      "actions": {
+        "Initialize_variable_-_varCurrentInitiator": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varCurrentInitiator",
+                "type": "string",
+                "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_initiatedbyemail'],''\r\n)"
+              }
+            ]
+          },
+          "runAfter": {
+            "Condition_-_check_if_Prev_Assigned_to_Team_or_Users": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d468426a-718e-444a-a19a-1b59fdd218c8"
+          }
+        },
+        "Initialize_variable_-_varPreviousInitiator": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varPreviousInitiator",
+                "type": "string",
+                "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_previnitiator'],\r\n  ''\r\n)"
+              }
+            ]
+          },
+          "runAfter": {
+            "Condition_-_set_varInitiatorUserName": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "e6c2cf01-3251-4512-a8ea-4b2a8c7b2e6a"
+          }
+        },
+        "Switch": {
+          "type": "Switch",
+          "expression": "@variables('varTaskStatus')",
+          "default": {
+            "actions": {}
+          },
+          "cases": {
+            "Case_-_Assigned": {
+              "actions": {
+                "Scope_-_Assigned": {
+                  "type": "Scope",
+                  "actions": {
+                    "Send_an_email_(V2)_-_Assigned_(Assigned_members)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "emailMessage/To": "@variables('varAssignedMembers')",
+                          "emailMessage/Subject": "Action Required :  @{variables('varTaskTitle')} (@{variables('varTaskID')}) is Assigned",
+                          "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Assigned'),\r\n  outputs('Compose_-_Email_table_and_app_link_wo_initiator')\r\n)}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                          "operationId": "SendEmailV2",
+                          "connectionName": "shared_office365-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_Assigned": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                      }
+                    },
+                    "Compose_-_Email_Body_main_subject_-_Assigned": {
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n@{variables('varTaskTitle')} (@{variables('varTaskID')}) log sheet data collection task has been assigned to you. Please complete the data collection by accessing the assignment via the link provided at the end of this email. \n<br>Please note: If the assignment is created for a team, the team member responsible for data collection should be the one to initiate it.\n</p>\n</td>\n</tr>",
+                      "metadata": {
+                        "operationMetadataId": "bea8d98f-f4e6-4804-a0d8-674d699393d0"
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1bb9c248-c0fe-4dc3-84d0-dd4e9f736fd1"
+                  }
+                }
+              },
+              "case": "Assigned"
+            },
+            "Case_-_In_Progress": {
+              "actions": {
+                "Scope_-_In_Progress": {
+                  "type": "Scope",
+                  "actions": {
+                    "Send_an_email_(V2)_-_In_Progress_(Initiator)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "emailMessage/To": "@variables('varCurrentInitiator')",
+                          "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) initiation was Successful",
+                          "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_In_Progress'),\r\n  outputs('Compose_-_Email_table_and_app_link_wo_initiator')\r\n)}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                          "operationId": "SendEmailV2",
+                          "connectionName": "shared_office365-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_In_Progress": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                      }
+                    },
+                    "Compose_-_Email_Body_main_subject_-_In_Progress": {
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n@{variables('varTaskTitle')} (@{variables('varTaskID')}) data collection task has been assigned to you. Please complete the data collection by accessing the assignment via the link provided at the end of this email.\n</p>\n</td>\n</tr>",
+                      "metadata": {
+                        "operationMetadataId": "29b7758e-b0bc-4343-9ac2-854befefa8e9"
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1bb9c248-c0fe-4dc3-84d0-dd4e9f736fd1"
+                  }
+                }
+              },
+              "case": "In Progress"
+            },
+            "Case_-_Cancelled": {
+              "actions": {
+                "Scope_-_Cancelled": {
+                  "type": "Scope",
+                  "actions": {
+                    "Send_an_email_(V2)_-_Cancelled_(Initiator_and_Verifier_members)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "emailMessage/To": "@{variables('varCurrentInitiator')};@{variables('varVerifierMembers')}",
+                          "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) is Cancelled",
+                          "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Cancelled')\r\n  ,outputs('Compose_-_Email_table_and_app_link_wo_initiator')\r\n)}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                          "operationId": "SendEmailV2",
+                          "connectionName": "shared_office365-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_Cancelled": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                      }
+                    },
+                    "Compose_-_Email_Body_main_subject_-_Cancelled": {
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nThis is to notify you that data collection for @{variables('varTaskTitle')} (@{variables('varTaskID')}) has been cancelled.\n</p>\n</td>\n</tr>",
+                      "metadata": {
+                        "operationMetadataId": "bfa74845-5036-4959-b8fe-c499a2343afe"
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1bb9c248-c0fe-4dc3-84d0-dd4e9f736fd1"
+                  }
+                }
+              },
+              "case": "Cancelled"
+            },
+            "Case_-_Completed": {
+              "actions": {
+                "Scope_-_Completed": {
+                  "type": "Scope",
+                  "actions": {
+                    "Send_an_email_(V2)_-_Completed_(Initiator_and_Verifier_members)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "emailMessage/To": "@{variables('varCurrentInitiator')};@{variables('varVerifierMembers')}",
+                          "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) is Completed",
+                          "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Completed')\r\n  ,outputs('Compose_-_Email_table_and_app_link_wo_initiator')\r\n)}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                          "operationId": "SendEmailV2",
+                          "connectionName": "shared_office365-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_Completed": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                      }
+                    },
+                    "Compose_-_Email_Body_main_subject_-_Completed": {
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nPlease note that data collection for task @{variables('varTaskTitle')} (@{variables('varTaskID')}) has been successfully completed.\n</p>\n</td>\n</tr>",
+                      "metadata": {
+                        "operationMetadataId": "d6da7759-ff20-4d30-b69c-2ba4bff04cc1"
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1bb9c248-c0fe-4dc3-84d0-dd4e9f736fd1"
+                  }
+                }
+              },
+              "case": "Completed"
+            },
+            "Case_-_Reassigned": {
+              "actions": {
+                "Scope_-_Reassigned": {
+                  "type": "Scope",
+                  "actions": {
+                    "Condition_-_Check_if_Task_already_Initiated": {
+                      "type": "If",
+                      "expression": {
+                        "and": [
+                          {
+                            "greater": [
+                              "@length(\r\n  trim(\r\n    coalesce(\r\n      variables('varCurrentInitiator'),''\r\n    )\r\n  )\r\n)",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "Send_an_email_(V2)_-_Reassigned_(Prev_Initiator_and_current_Initiator)": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "emailMessage/To": "@{variables('varPreviousInitiator')};@{variables('varCurrentInitiator')}",
+                              "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) is Reassigned",
+                              "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Reassigned')\r\n  ,outputs('Compose_-_Email_table_and_app_link_w_initiator')\r\n)}</p>",
+                              "emailMessage/Importance": "Normal"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "operationId": "SendEmailV2",
+                              "connectionName": "shared_office365-1"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Send_an_email_(V2)_-_Reassigned(Prev_Assigned_members_and_Assigned_members)": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "emailMessage/To": "@{variables('varPrevAssignedMembers')};@{variables('varAssignedMembers')}",
+                                "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) is Reassigned",
+                                "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Reassigned')\r\n  ,\r\n  outputs('Compose_-_Email_table_and_app_link_w_initiator')\r\n)}</p>",
+                                "emailMessage/Importance": "Normal"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                "operationId": "SendEmailV2",
+                                "connectionName": "shared_office365-1"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_Reassigned": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "4afecd34-a837-4601-bd5e-5148934a33ad"
+                      }
+                    },
+                    "Compose_-_Email_Body_main_subject_-_Reassigned": {
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n@{variables('varTaskTitle')} (@{variables('varTaskID')}) data collection task has been assigned to you. Please complete the data collection by accessing the assignment via the link provided at the end of this email.”\n</p>\n</td>\n</tr>",
+                      "metadata": {
+                        "operationMetadataId": "ba06ed5b-e415-491a-b97c-6046fb390dc3"
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2e1f592e-ad6a-4d6b-b3e8-ce288445f85a"
+                  }
+                }
+              },
+              "case": "Reassigned"
+            },
+            "Case_-_Returned": {
+              "actions": {
+                "Scope_-_Returned": {
+                  "type": "Scope",
+                  "actions": {
+                    "Send_an_email_(V2)_-_Returned_(Initiator)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "emailMessage/To": "@variables('varCurrentInitiator')",
+                          "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) is returned for corrections.",
+                          "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Returned')\r\n  ,outputs('Compose_-_Email_table_and_app_link_w_initiator')\r\n)}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                          "operationId": "SendEmailV2",
+                          "connectionName": "shared_office365-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_Returned": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                      }
+                    },
+                    "Compose_-_Email_Body_main_subject_-_Returned": {
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nThis is to inform you that the data collection task for @{variables('varTaskTitle')} (@{variables('varTaskID')}) has been returned to you from verification. Kindly refer the comments given by approver, make the necessary corrections in the log sheet data and resubmit it for further verification. \n<br>The assignment can be accessed via the link provided at the end of this email.\n</p>\n</td>\n</tr>",
+                      "metadata": {
+                        "operationMetadataId": "b07aa7d6-b5da-4171-abb8-32fa6e2e4841"
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1bb9c248-c0fe-4dc3-84d0-dd4e9f736fd1"
+                  }
+                }
+              },
+              "case": "Returned"
+            },
+            "Case_-_To_Be_Cancelled": {
+              "actions": {
+                "Scope_-_To_be_Cancelled": {
+                  "type": "Scope",
+                  "actions": {
+                    "Send_an_email_(V2)_-_To_be_Cancelled_(Initiator)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "emailMessage/To": "@variables('varCurrentInitiator')",
+                          "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) request successfully moved to supervisor for cancellation",
+                          "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_To_be_Cancelled(Initiator)')\r\n  ,outputs('Compose_-_Email_table_and_app_link_w_initiator')\r\n)}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                          "operationId": "SendEmailV2",
+                          "connectionName": "shared_office365-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_To_be_Cancelled(Initiator)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                      }
+                    },
+                    "Compose_-_Email_Body_main_subject_-_To_be_Cancelled(Initiator)": {
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nThis is to notify you that the data collection task for @{variables('varTaskTitle')} (@{variables('varTaskID')}) has been requested for cancellation and submitted for approval.\n</p>\n</td>\n</tr>",
+                      "metadata": {
+                        "operationMetadataId": "a1b9fee2-3166-4eb5-a71e-bd9e8edfa360"
+                      }
+                    },
+                    "Condition_-_check_if_sup_is_required": {
+                      "type": "If",
+                      "expression": {
+                        "and": [
+                          {
+                            "equals": [
+                              "@triggerOutputs()?['body/almqd_alm_supervisorverificationrequired']",
+                              "@true"
+                            ]
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "Compose_-_Email_Body_main_subject_-_To_be_Cancelled(verifier)": {
+                          "type": "Compose",
+                          "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nThis is to inform you that the data collection task for Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) has been requested for cancellation. Kindly refer the cancellation comments and provide your approval. \n<br>The assignment can be accessed via the link provided at the end of this email.\n</p>\n</td>\n</tr>",
+                          "metadata": {
+                            "operationMetadataId": "e07b2b08-f2cf-4647-8209-5f741bbb3eb6"
+                          }
+                        },
+                        "Send_an_email_(V2)_-_To_be_Cancelled_(Verifier_members)": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "emailMessage/To": "@variables('varVerifierMembers')",
+                              "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) request waiting for cancellation",
+                              "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_To_be_Cancelled(verifier)')\r\n  ,outputs('Compose_-_Email_table_and_app_link_w_initiator')\r\n)}</p>",
+                              "emailMessage/Importance": "Normal"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "operationId": "SendEmailV2",
+                              "connectionName": "shared_office365-1"
+                            }
+                          },
+                          "runAfter": {
+                            "Compose_-_Email_Body_main_subject_-_To_be_Cancelled(verifier)": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b891a2d0-da7d-4789-a7f5-3384364b56a0"
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5a182aee-c07d-4572-b364-83541b186691"
+                  }
+                }
+              },
+              "case": "To Be Cancelled"
+            },
+            "Case_-_Verification": {
+              "actions": {
+                "Scope_-_Verification": {
+                  "type": "Scope",
+                  "actions": {
+                    "Send_an_email_(V2)_-_Verification_(_Initiator)": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "emailMessage/To": "@variables('varCurrentInitiator')",
+                          "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) request successfully moved for verification",
+                          "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Verification(initiator)')\r\n  ,outputs('Compose_-_Email_table_and_app_link_w_initiator')\r\n)}</p>",
+                          "emailMessage/Importance": "Normal"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                          "operationId": "SendEmailV2",
+                          "connectionName": "shared_office365-1"
+                        }
+                      },
+                      "runAfter": {
+                        "Compose_-_Email_Body_main_subject_-_Verification(initiator)": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                      }
+                    },
+                    "Compose_-_Email_Body_main_subject_-_Verification(initiator)": {
+                      "type": "Compose",
+                      "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi Team,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nThis is to notify you that the data collection task for @{variables('varTaskTitle')} (@{variables('varTaskID')}) has been successfully submitted for verification.\n</p>\n</td>\n</tr>",
+                      "metadata": {
+                        "operationMetadataId": "b7c39afa-86bf-45f5-aac0-76e41d0d9d64"
+                      }
+                    },
+                    "Condition_-_check_if_ver_req": {
+                      "type": "If",
+                      "expression": {
+                        "and": [
+                          {
+                            "equals": [
+                              "@triggerOutputs()?['body/almqd_alm_supervisorverificationrequired']",
+                              "@true"
+                            ]
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "Compose_-_Email_Body_main_subject_-_Verification_(verifier)": {
+                          "type": "Compose",
+                          "inputs": "<tr>\n<td style=\"margin: 0px; padding: 40px 20px 5px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  Hi Team,\n</p>\n</td>\n</tr>\n<tr>\n<td style=\"margin: 0px; padding: 0px 20px 20px 20px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\nThis is to inform you that the data collection task for @{variables('varTaskTitle')} (@{variables('varTaskID')}) has been submitted to you for verification. Kindly verify the data in log sheet and complete the assignment. \n<br>\nThe assignment can be accessed via the link provided at the end of this email.\n</p>\n</td>\n</tr>",
+                          "metadata": {
+                            "operationMetadataId": "46e98ba1-f1e4-4839-819d-d555a8958bc2"
+                          }
+                        },
+                        "Send_an_email_(V2)_-_Verification_(Verifier_members)": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "emailMessage/To": "@variables('varVerifierMembers')",
+                              "emailMessage/Subject": "Update : @{variables('varTaskTitle')} (@{variables('varTaskID')}) request waiting for verification",
+                              "emailMessage/Body": "<p class=\"editor-paragraph\">@{concat(\r\n  outputs('Compose_-_Email_body_till_banner'),\r\n  outputs('Compose_-_Email_Body_main_subject_-_Verification_(verifier)')\r\n  ,outputs('Compose_-_Email_table_and_app_link_w_initiator')\r\n)}</p>",
+                              "emailMessage/Importance": "Normal"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "operationId": "SendEmailV2",
+                              "connectionName": "shared_office365-1"
+                            }
+                          },
+                          "runAfter": {
+                            "Compose_-_Email_Body_main_subject_-_Verification_(verifier)": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "1933c8c1-c15c-47c5-94c9-aa1a20561ee1"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "metadata": {
+                        "operationMetadataId": "8834e1a4-c7a2-4352-bef0-56d1313cd4ad"
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4450ad43-3a24-4671-a259-b28528abf3b9"
+                  }
+                }
+              },
+              "case": "Verification"
+            }
+          },
+          "runAfter": {
+            "Compose_-_Email_table_and_app_link_w_initiator": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "02befb0a-0063-49e1-b1ef-c63a9588ed02"
+          }
+        },
+        "Initialize_variable_-_varTaskID": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varTaskID",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_taskid']"
+              }
+            ]
+          },
+          "runAfter": {
+            "For_each_-_run_only_once": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "20385aca-cf61-4beb-8d67-c5cad790c9a6"
+          }
+        },
+        "Initialize_variable_-_varTaskTitle": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varTaskTitle",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_tasktitle']"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_varTaskID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "cb8646ea-23eb-4455-9b1c-f9cdd16ed009"
+          }
+        },
+        "Initialize_variable_-_varOperatorAppLink": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varOperatorAppLink",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_varTaskStatus": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4175d566-2d46-40b5-9e8a-4f3a16c7132c"
+          }
+        },
+        "Initialize_variable_-_varAppliedAt": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varAppliedAt",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_hierarchypath']"
+              }
+            ]
+          },
+          "runAfter": {
+            "For_each_-_Run_only_once_for_path": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a30c48b2-fe1e-40f1-acea-0b25ff9451a5"
+          }
+        },
+        "Initialize_variable_-_varTaskDate": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varTaskDate",
+                "type": "string",
+                "value": "@concat(\r\n  formatDateTime(\r\n    triggerOutputs()?['body/almqd_alm_taskdate'], \r\n    'dd-MMM-yyyy hh:mm tt'\r\n  ), \r\n  ' (UTC)'\r\n)"
+              }
+            ]
+          },
+          "runAfter": {
+            "For_each": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "9815fe53-7946-490e-a7c4-1aae38160a6c"
+          }
+        },
+        "Initialize_variable_-_varTaskDueDate": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varTaskDueDate",
+                "type": "string",
+                "value": "@if(\r\n  greater(\r\n    length(\r\n      coalesce( \r\n        triggerOutputs()?['body/almqd_alm_taskduedate'],\r\n        ''\r\n      )\r\n    ),\r\n    0\r\n  ),\r\n  concat(\r\n    formatDateTime(\r\n      triggerOutputs()?['body/almqd_alm_taskduedate'], \r\n    'dd-MMM-yyyy hh:mm tt'\r\n    ), \r\n  ' (UTC)'\r\n  ),\r\n'--'\r\n)"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_varTaskDate": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2dc8242c-67a1-4219-b52c-f0c6747a5683"
+          }
+        },
+        "Initialize_variable_-_varStage": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varStage",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_stage']"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_varTaskDueDate": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3cb45d4e-2ba7-4d39-97c3-96e23a20b608"
+          }
+        },
+        "Initialize_variable_-varVerifierMembers": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varVerifierMembers",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_varStage": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4b8ca684-2dee-4a84-b1b6-3b383ba42bcd"
+          }
+        },
+        "Condition_-_check_if_VerifierTeam_exists": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(\r\n  trim(\r\n    coalesce(triggerOutputs()?['body/almqd_alm_supervisorteam'], '')\r\n  )\r\n)",
+                  0
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Apply_to_each_-_all_the_supervisor_teams_assigned_to_it": {
+              "type": "Foreach",
+              "foreach": "@split(\r\n  triggerOutputs()?['body/almqd_alm_supervisorteam'],';'\r\n)",
+              "actions": {
+                "List_rows_-_Get_Verifier_Teams": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "almqd_alm_team_memberses",
+                      "$select": "almqd_alm_useremail",
+                      "$filter": "almqd_alm_teamid eq '@{items('Apply_to_each_-_all_the_supervisor_teams_assigned_to_it')}'"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5350b24b-f6c0-4684-bb6a-5bc7625b35c0"
+                  }
+                },
+                "Select_Verifier_Team": {
+                  "type": "Select",
+                  "inputs": {
+                    "from": "@outputs('List_rows_-_Get_Verifier_Teams')?['body/value']",
+                    "select": "@item()?['almqd_alm_useremail']"
+                  },
+                  "runAfter": {
+                    "List_rows_-_Get_Verifier_Teams": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "811c1395-8c82-4d71-8070-1b33910446e7"
+                  }
+                },
+                "Compose_-_concate_the_VerifierTeamMembers": {
+                  "type": "Compose",
+                  "inputs": "@join(\r\n    body('Select_Verifier_Team'),\r\n    ';'\r\n)\r\n",
+                  "runAfter": {
+                    "Select_Verifier_Team": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "4d884d58-2b45-4483-8638-d1cbe7296067"
+                  }
+                },
+                "Append_to_string_variable": {
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "varVerifierMembers",
+                    "value": ";@{outputs('Compose_-_concate_the_VerifierTeamMembers')}"
+                  },
+                  "runAfter": {
+                    "Compose_-_concate_the_VerifierTeamMembers": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "0c6e6dad-b3cf-4360-bb2f-81514490388f"
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "ad020c64-dde9-4cb6-b544-b28ffea59f00"
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "Set_variable_-_Verifier_User": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "varVerifierMembers",
+                  "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_supervisoremail'],''\r\n)"
+                },
+                "metadata": {
+                  "operationMetadataId": "eb3ccea2-9f2f-4e33-a5fd-c6a619998209"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-varVerifierMembers": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "198db86c-c74e-4923-a764-28b05c06eead"
+          }
+        },
+        "Initialize_variable_-varAssignedMembers": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varAssignedMembers",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_varStage": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4b8ca684-2dee-4a84-b1b6-3b383ba42bcd"
+          }
+        },
+        "Initialize_variable_-_varPrevAssignedMembers": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varPrevAssignedMembers",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Condition_-_check_if_Assigned_to_Team_or_Users": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1e9b5d43-9dbe-4e7d-9600-ee3145bedf8f"
+          }
+        },
+        "Condition_-_check_if_Assigned_to_Team_or_Users": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(\r\n  trim(\r\n    coalesce(\r\n      triggerOutputs()?['body/almqd_alm_assignedteam'],\r\n      ''\r\n    )\r\n  )\r\n)",
+                  0
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Condition_-_Check_if_Scheduled_or_Adhoc_Initiation": {
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "startsWith": [
+                      "@trim(\r\n  triggerOutputs()?['body/almqd_alm_assignedteam']\r\n)",
+                      "SCID"
+                    ]
+                  },
+                  {
+                    "startsWith": [
+                      "@trim(\r\n  triggerOutputs()?['body/almqd_alm_assignedteam']\r\n)",
+                      "TSID"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "List_rows_-_Get_Teams_Involved_in_Schedule": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "almqd_alm_scheduledgroupses",
+                      "$filter": "almqd_alm_scheduleid eq '@{triggerOutputs()?['body/almqd_alm_assignedteam']}'"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "09db6b53-1613-400b-8669-5a4821711908"
+                  }
+                },
+                "For_each_-_Team": {
+                  "type": "Foreach",
+                  "foreach": "@outputs('List_rows_-_Get_Teams_Involved_in_Schedule')?['body/value']",
+                  "actions": {
+                    "List_rows_-_Get_Assigned_Team_members": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "almqd_alm_team_memberses",
+                          "$select": "almqd_alm_useremail",
+                          "$filter": "almqd_alm_teamid eq '@{items('For_each_-_Team')?['almqd_alm_teamid']}'"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "connectionName": "shared_commondataserviceforapps-1"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b781e22d-5ef5-486c-93ea-b926bac344ee"
+                      }
+                    },
+                    "Select_-_Assigned_Team_members": {
+                      "type": "Select",
+                      "inputs": {
+                        "from": "@outputs('List_rows_-_Get_Assigned_Team_members')?['body/value']",
+                        "select": "@item()?['almqd_alm_useremail']"
+                      },
+                      "runAfter": {
+                        "List_rows_-_Get_Assigned_Team_members": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "d5358212-7be0-4599-ba69-e94e744a31ac"
+                      }
+                    },
+                    "Compose_-_concat_the_Assigned_team_members": {
+                      "type": "Compose",
+                      "inputs": "@join(\r\n    body('Select_-_Assigned_Team_members'),\r\n    ';'\r\n)\r\n",
+                      "runAfter": {
+                        "Select_-_Assigned_Team_members": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "24212dba-5f7b-487b-9756-6c60e52bd524"
+                      }
+                    },
+                    "Append_to_string_variable_-_VarAssignedmembers": {
+                      "type": "AppendToStringVariable",
+                      "inputs": {
+                        "name": "varAssignedMembers",
+                        "value": "@{outputs('Compose_-_concat_the_Assigned_team_members')};"
+                      },
+                      "runAfter": {
+                        "Compose_-_concat_the_Assigned_team_members": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "bbba63b8-77ed-41d7-bcf2-403c3b43b83a"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows_-_Get_Teams_Involved_in_Schedule": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5c7a84cc-40e6-4479-b045-814ef3a4156e"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "List_rows_-_Get_Assigned_Team_members_-_Adhoc": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "entityName": "almqd_alm_team_memberses",
+                        "$select": "almqd_alm_useremail",
+                        "$filter": "almqd_alm_teamid eq '@{triggerOutputs()?['body/almqd_alm_assignedteam']}'"
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "operationId": "ListRecords",
+                        "connectionName": "shared_commondataserviceforapps-1"
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "b781e22d-5ef5-486c-93ea-b926bac344ee"
+                    }
+                  },
+                  "Select_-_Assigned_Team_members_-_Adhoc": {
+                    "type": "Select",
+                    "inputs": {
+                      "from": "@outputs('List_rows_-_Get_Assigned_Team_members_-_Adhoc')?['body/value']",
+                      "select": "@item()?['almqd_alm_useremail']"
+                    },
+                    "runAfter": {
+                      "List_rows_-_Get_Assigned_Team_members_-_Adhoc": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "d5358212-7be0-4599-ba69-e94e744a31ac"
+                    }
+                  },
+                  "Compose_-_concat_the_Assigned_team_members_-_Adhoc": {
+                    "type": "Compose",
+                    "inputs": "@join(\r\n    body('Select_-_Assigned_Team_members_-_Adhoc'),\r\n    ';'\r\n)\r\n",
+                    "runAfter": {
+                      "Select_-_Assigned_Team_members_-_Adhoc": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "24212dba-5f7b-487b-9756-6c60e52bd524"
+                    }
+                  },
+                  "Set_variable_-_VarAssignedUsers_Members": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "varAssignedMembers",
+                      "value": "@outputs('Compose_-_concat_the_Assigned_team_members_-_Adhoc')"
+                    },
+                    "runAfter": {
+                      "Compose_-_concat_the_Assigned_team_members_-_Adhoc": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "46550e22-bb05-4f14-9942-ad38c63d4ab0"
+                    }
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "9beed43a-c578-4349-ba0b-c0b60c4ef167"
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "Set_variable_-_VarAssignedMembers_-_user": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "varAssignedMembers",
+                  "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_assigneduser'],''\r\n)"
+                },
+                "metadata": {
+                  "operationMetadataId": "b7ebdd5c-779c-405c-8748-2ffac116413e"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-varAssignedMembers": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0e7440ff-619f-4a81-8bb6-ee125e5cba97"
+          }
+        },
+        "Condition_-_check_if_Prev_Assigned_to_Team_or_Users": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(\r\n  trim(\r\n    coalesce(\r\n      triggerOutputs()?['body/almqd_alm_previous_assignedteam'],\r\n      ''\r\n    )\r\n  )\r\n)",
+                  0
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Condition_-_Check_if_Scheduled_or_Adhoc_Initiation_-_prev": {
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "startsWith": [
+                      "@trim(\r\n  triggerOutputs()?['body/almqd_alm_previous_assignedteam']\r\n)",
+                      "SCID"
+                    ]
+                  },
+                  {
+                    "startsWith": [
+                      "@trim(\n  triggerOutputs()?['body/almqd_alm_previous_assignedteam']\n)",
+                      "TSID"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "List_rows_-_Get_Teams_Involved_in_Schedule_-_Prev": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "almqd_alm_scheduledgroupses",
+                      "$filter": "almqd_alm_scheduleid eq '@{triggerOutputs()?['body/almqd_alm_previous_assignedteam']}'"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "720bb1ce-1833-441a-9f3f-446f2a5d4013"
+                  }
+                },
+                "For_each_-_Team_-_Prev": {
+                  "type": "Foreach",
+                  "foreach": "@outputs('List_rows_-_Get_Teams_Involved_in_Schedule_-_Prev')?['body/value']",
+                  "actions": {
+                    "Compose_-_concat_the_Assigned_team_members_-_prev": {
+                      "type": "Compose",
+                      "inputs": "@join(\r\n    body('Select_-_Assigned_Team_members_Prev'),\r\n    ';'\r\n)\r\n",
+                      "runAfter": {
+                        "Select_-_Assigned_Team_members_Prev": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "24212dba-5f7b-487b-9756-6c60e52bd524"
+                      }
+                    },
+                    "Append_to_string_variable_-_VarAssignedUsers_prev": {
+                      "type": "AppendToStringVariable",
+                      "inputs": {
+                        "name": "varPrevAssignedMembers",
+                        "value": "@{outputs('Compose_-_concat_the_Assigned_team_members_-_prev')};"
+                      },
+                      "runAfter": {
+                        "Compose_-_concat_the_Assigned_team_members_-_prev": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1f2f6f11-3002-4e01-8c3c-65be88922ef9"
+                      }
+                    },
+                    "List_rows_-_Get_Assigned_Team_members_-_Prev": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "almqd_alm_team_memberses",
+                          "$select": "almqd_alm_useremail",
+                          "$filter": "almqd_alm_teamid eq '@{item()?['almqd_alm_teamid']}'"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "connectionName": "shared_commondataserviceforapps-1"
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b781e22d-5ef5-486c-93ea-b926bac344ee"
+                      }
+                    },
+                    "Select_-_Assigned_Team_members_Prev": {
+                      "type": "Select",
+                      "inputs": {
+                        "from": "@outputs('List_rows_-_Get_Assigned_Team_members_-_Prev')?['body/value']",
+                        "select": "@item()?['almqd_alm_useremail']"
+                      },
+                      "runAfter": {
+                        "List_rows_-_Get_Assigned_Team_members_-_Prev": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "d5358212-7be0-4599-ba69-e94e744a31ac"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows_-_Get_Teams_Involved_in_Schedule_-_Prev": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "0286a17b-d7b6-4eaf-9292-7225cbbaf108"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "List_rows_-_Get_Assigned_Team_members_-_Adhoc_-_Prev": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "entityName": "almqd_alm_team_memberses",
+                        "$select": "almqd_alm_useremail",
+                        "$filter": "almqd_alm_teamid eq '@{triggerOutputs()?['body/almqd_alm_previous_assignedteam']}'"
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "operationId": "ListRecords",
+                        "connectionName": "shared_commondataserviceforapps-1"
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "b781e22d-5ef5-486c-93ea-b926bac344ee"
+                    }
+                  },
+                  "Select_-_Assigned_Team_members_-_Adhoc_-_Prev": {
+                    "type": "Select",
+                    "inputs": {
+                      "from": "@outputs('List_rows_-_Get_Assigned_Team_members_-_Adhoc_-_Prev')?['body/value']",
+                      "select": "@item()?['almqd_alm_useremail']"
+                    },
+                    "runAfter": {
+                      "List_rows_-_Get_Assigned_Team_members_-_Adhoc_-_Prev": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "d5358212-7be0-4599-ba69-e94e744a31ac"
+                    }
+                  },
+                  "Compose_-_concat_the_Assigned_team_members_-_Adhoc_-_Prev": {
+                    "type": "Compose",
+                    "inputs": "@join(\r\n    body('Select_-_Assigned_Team_members_-_Adhoc_-_Prev'),\r\n    ';'\r\n)\r\n",
+                    "runAfter": {
+                      "Select_-_Assigned_Team_members_-_Adhoc_-_Prev": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "24212dba-5f7b-487b-9756-6c60e52bd524"
+                    }
+                  },
+                  "Set_variable_-_VarAssignedUsers_Adhoc_Prev": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "varPrevAssignedMembers",
+                      "value": "@outputs('Compose_-_concat_the_Assigned_team_members_-_Adhoc_-_Prev')"
+                    },
+                    "runAfter": {
+                      "Compose_-_concat_the_Assigned_team_members_-_Adhoc_-_Prev": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "d4f2c35f-57b9-4b56-b335-7467340f8474"
+                    }
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "b29bbfdc-e688-4df2-a021-b57d1e024b09"
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "Set_variable_-_VarPrevAssignedUsers": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "varPrevAssignedMembers",
+                  "value": "@coalesce(\r\n  triggerOutputs()?['body/almqd_alm_previous_assigneduser'],''\r\n)"
+                },
+                "metadata": {
+                  "operationMetadataId": "bd062db9-0724-4d1c-8f57-c9725e42bdf6"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_varPrevAssignedMembers": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "98efc321-44d6-4d3f-871d-0d06e6f126f8"
+          }
+        },
+        "List_rows_-_Get_app_ID": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_appidconfigurations",
+              "$filter": "almqd_alm_apptitle eq '@{if(\r\n    or(\r\n        equals(variables('varTaskStatus'), 'To Be Cancelled'),\r\n        equals(variables('varTaskStatus'), 'Verification')\r\n    ),\r\n    'Supervisor Workspace',\r\n    'Operator Workspace'\r\n)}'"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_varOperatorAppLink": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b41ffff7-1a52-455a-b4c5-0902fdb9f941"
+          }
+        },
+        "For_each_-_run_only_once": {
+          "type": "Foreach",
+          "foreach": "@outputs('List_rows_-_Get_app_ID')?['body/value']",
+          "actions": {
+            "Set_variable_-_varOperatorAppLink": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "varOperatorAppLink",
+                "value": "@concat(\r\n  'https://apps.powerapps.com/play/',\r\n  item()?['almqd_alm_appid'],\r\n  '?hideNavBar=true'\r\n)"
+              },
+              "metadata": {
+                "operationMetadataId": "456c6df9-e79a-4828-9e40-0550ce956a54"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Get_app_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "49508693-a680-4a10-8b31-a86d18636115"
+          }
+        },
+        "Compose_-_Email_body_till_banner": {
+          "type": "Compose",
+          "inputs": "<meta> \n<meta> \n<meta> \n<meta> \n<title>Email Format</title>\n<!--/*Logsheet Approval Email*/-->\n<style>\n \n  @media (max-width: 580px) {\n \n    .full-view\n \n    {\n \n      width: 100% !important;\n \n      min-width: 100% !important;\n \n      max-width: 100% !important;\n \n    }\n \n    .m-auto\n \n    {\n \n      margin: 0 auto !important;\n \n    }\n \n    .m-0\n \n    {\n \n      margin: 0 0 !important;\n \n    }\n \n    .no-border\n \n    {\n \n      border: 0px !important;\n \n    }\n \n    .pad10 {\n \n      padding: 10px !important;\n \n    }\n \n    .padTop10\n \n    {\n \n      padding: 10px 0 0 0 !important;\n \n    }\n \n    .padTop15\n \n    {\n \n      padding: 15px 0 0 0 !important;\n \n    }\n \n    .mob-font-16\n \n    {\n \n      font-size: 16px !important;\n \n    }\n \n    .mob-font-18\n \n    {\n \n      font-size: 18px !important;\n \n    }\n \n    .align-center\n \n    {\n \n      text-align: center !important;\n \n    }\n \n    .align-left\n \n    {\n \n      text-align: left !important;\n \n    }\n \n    .full-td\n \n    {\n \n      width: 100% !important;\n \n      max-width: 100% !important;\n \n      display: inline-block !important;\n \n    }\n \n    .img-responsive\n \n    {\n \n      width: 100% !important;\n \n      height: auto !important;\n \n    }\n \n    .img-full-responsive\n \n    {\n \n      max-width: 100% !important;\n \n      width: 100% !important;\n \n      height: auto !important;\n \n    }\n \n    .img-semi-responsive\n \n    {\n \n      max-width: 80% !important;\n \n      width: 100% !important;\n \n      height: auto !important;\n \n    }\n \n    .img-half-responsive\n \n    {\n \n      max-width: 50% !important;\n \n      width: 100% !important;\n \n      height: auto !important;\n \n    }\n \n    .container\n \n    {\n \n      width:100% !important;\n \n    }\n \n    .mobile-padding\n \n    {\n \n      padding:20px !important;\n \n    }\n \n    .mobile-text\n \n    {\n \n      font-size:13px !important;\n \n    }\n \n    .mobile-table td\n \n    {\n \n        display:block;\n \n        width:100% !important;\n \n    }\n \n  } \n</style> \n<table class=\"full-view\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" style=\"background: #ffffff; margin: 0px; padding: 0px; width: 100%; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;max-width: 800px;\"> \n<tr>\n<td style=\"background:#001a4d; padding:20px;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n<tr>\n<td style=\"color:#ffffff; font-size:15px; font-weight:bold;\">\n  Quality Process Digitization\n</td>\n<td align=\"right\">\n<img src=\"@{variables('VarBannerImagelink')}\" width=\"59\" height=\"32\">\n</td>\n</tr>\n</table>\n</td>\n</tr>",
+          "runAfter": {
+            "Condition_-_check_if_VerifierTeam_exists": [
+              "Succeeded"
+            ],
+            "Initialize_variable_-_varPreviousInitiator": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "16b0c195-3c26-4f2b-9f8f-dd564629e594"
+          }
+        },
+        "Compose_-_Email_table_and_app_link_wo_initiator": {
+          "type": "Compose",
+          "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varTaskID')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Title\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varTaskTitle')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Applied at\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varAppliedAt')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Date\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varTaskDate')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Due Date\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varTaskDueDate')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Status\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varTaskStatus')}\n</td>\n</tr>\n@{variables('varComment')}\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 5px 5px 5px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varOperatorAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>",
+          "runAfter": {
+            "Condition_-_set_comment_HTML": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7238886f-b1eb-4e0b-997d-1869d140f416"
+          }
+        },
+        "Initialize_variable_-_varTaskStatus": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varTaskStatus",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/almqd_alm_displaystatus']"
+              }
+            ]
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "d07f7b12-5dc7-4ad1-8034-6801be6d7dc3"
+          }
+        },
+        "Initialize_variable_-_VarBannerImagelink": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarBannerImagelink",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_varTaskTitle": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fc929b54-f052-4c14-9210-e5fd59de8c42"
+          }
+        },
+        "List_rows_-_Get_Banner_Image_blob_path": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_appidconfigurations",
+              "$filter": "almqd_alm_apptitle eq 'Email Header Image'"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_VarBannerImagelink": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "13123056-cabf-4c10-b905-abfedf2c63ff"
+          }
+        },
+        "For_each_-_Run_only_once_for_path": {
+          "type": "Foreach",
+          "foreach": "@outputs('List_rows_-_Get_Banner_Image_blob_path')?['body/value']",
+          "actions": {
+            "Create_SAS_URI_by_path_(V2)": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "storageAccountName": "AccountNameFromSettings",
+                  "path": "@item()?['almqd_alm_templatepath']",
+                  "policy/Permissions": "Read"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_azureblob",
+                  "operationId": "CreateShareLinkByPath_V2",
+                  "connectionName": "shared_azureblob"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "57045554-2c8e-4510-a537-e6c86fd10d6a"
+              }
+            },
+            "Set_variable": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "VarBannerImagelink",
+                "value": "@outputs('Create_SAS_URI_by_path_(V2)')?['body/WebUrl']"
+              },
+              "runAfter": {
+                "Create_SAS_URI_by_path_(V2)": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "1bb66ecc-0b60-4d69-a83f-110060b6241d"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Get_Banner_Image_blob_path": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "2e4b6f93-6807-4b63-9b6a-520609977c73"
+          }
+        },
+        "List_rows_-_get_last_audit_comment": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_auditlog_tasktrackers",
+              "$filter": "almqd_alm_taskid eq '@{triggerOutputs()?['body/almqd_alm_tasktrackerid']}'",
+              "$orderby": "almqd_alm_actionedon desc"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "runAfter": {
+            "Compose_-_Email_body_till_banner": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "948858ac-ce69-4eaa-ab92-8e478204dfac"
+          }
+        },
+        "Compose_-_Last_user_comment": {
+          "type": "Compose",
+          "inputs": "@first(\r\n  outputs('List_rows_-_get_last_audit_comment')?['body/value']\r\n)?['almqd_alm_usercomments']",
+          "runAfter": {
+            "List_rows_-_get_last_audit_comment": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b83365a-a95c-4485-a973-a5c38453e304"
+          }
+        },
+        "Initialize_variable_-_varComment": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varComment",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Compose_-_Last_user_comment": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "56687313-8f30-4d7f-a988-19a07aad97b5"
+          }
+        },
+        "Condition_-_set_comment_HTML": {
+          "type": "If",
+          "expression": {
+            "or": [
+              {
+                "equals": [
+                  "@variables('varTaskStatus')",
+                  "Cancelled"
+                ]
+              },
+              {
+                "equals": [
+                  "@variables('varTaskStatus')",
+                  "Returned"
+                ]
+              },
+              {
+                "equals": [
+                  "@variables('varTaskStatus')",
+                  "To Be Cancelled"
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Set_variable_-_varComment": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "varComment",
+                "value": "<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n            User Comment\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n            @{outputs('Compose_-_Last_user_comment')}\n</td>\n</tr>"
+              },
+              "metadata": {
+                "operationMetadataId": "14ba073c-d2c6-4f11-a9d2-b174b9c76027"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "Initialize_variable_-_varComment": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1b6ae84c-28bc-4cbc-a8fc-ede0cbcf681f"
+          }
+        },
+        "Compose_-_Email_table_and_app_link_w_initiator": {
+          "type": "Compose",
+          "inputs": "<tr style=\"background:#F9FAFB\">\n<td style=\"margin: 0px; padding: 20px 20px 20px 20px; width: 100%; text-align: left; color: #ffffff; line-height: 1.2;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" role=\"presentation\" style=\"border-collapse:collapse; font-family:Arial, sans-serif; font-size:11px;\">\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Reference Number\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varTaskID')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Title\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varTaskTitle')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Applied at\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varAppliedAt')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Date\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varTaskDate')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Due Date\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varTaskDueDate')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Current Initiator\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n            @{variables('varInitiatorUserName')}\n</td>\n</tr>\n<tr>\n<td width=\"50%\" style=\"border:1px solid #000; background:#001a4d; color:#ffffff; padding:12px; font-weight:semibold;\">\n \n            Task Status\n</td>\n<td width=\"50%\" style=\"border:1px solid #000; background:#ffffff; color:#000000; padding:12px;\">\n \n           @{variables('varTaskStatus')}\n</td>\n</tr>\n@{variables('varComment')}\n</table>\n</td>\n</tr>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<td style=\"margin: 0px; padding: 5px 5px 5px 5px; width: 100%; text-align: left; color: #000000; line-height: 1.2; font-family: arial; font-size: 12px;\">\n<p>\n  <a href=\"@{variables('varOperatorAppLink')}\">Click here</a> to review the request.\n</p>\n</td>\n<tr>\n<td><p style=\"color:white\">h</p></td>\n</tr>\n<tr>\n<td style=\"font-size:12px; color:#666; text-align:center; padding: 20px 20px 20px 20px; border-top:1px solid #eeeeee;\">\n \n      Note: This is an Auto-generated E-mail. Please do not reply.\n</td>\n</tr>\n</table>",
+          "runAfter": {
+            "Compose_-_Email_table_and_app_link_wo_initiator": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4a91a805-e9e2-4833-9704-ccfd37eb1796"
+          }
+        },
+        "Condition_-_set_varInitiatorUserName": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(\r\n  variables('varCurrentInitiator')\r\n)",
+                  0
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Get_user_profile_(V2)": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "id": "@variables('varCurrentInitiator')"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users",
+                  "operationId": "UserProfile_V2",
+                  "connectionName": "shared_office365users"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "79f877f3-9949-4596-b1d6-fed1dcbf2169"
+              }
+            },
+            "Set_variable_-_varInitiatorUserName": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "varInitiatorUserName",
+                "value": "@outputs('Get_user_profile_(V2)')?['body/displayName']"
+              },
+              "runAfter": {
+                "Get_user_profile_(V2)": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "b3f337bf-2497-4a51-82cf-89eb6354b78c"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "Initialize_variable_-_varInitiatorUserName": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3afdb7fa-8f5a-447e-8c36-ba2ac0f09e17"
+          }
+        },
+        "Initialize_variable_-_varInitiatorUserName": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varInitiatorUserName",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_variable_-_varCurrentInitiator": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "94cc3b13-cadc-4b2c-86a5-0dcf2f60950b"
+          }
+        },
+        "List_rows_-_get_hierarchy_record": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_master_hierarchies",
+              "$filter": "almqd_hierarchyid eq '@{triggerOutputs()?['body/almqd_alm_hierarchyid']}'"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-_varAppliedAt": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "cdc73c4d-f21e-4610-b8a3-99c845c21f0c"
+          }
+        },
+        "For_each": {
+          "type": "Foreach",
+          "foreach": "@outputs('List_rows_-_get_hierarchy_record')?['body/value']",
+          "actions": {
+            "Condition_if_dept_exists": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "greater": [
+                      "@length(\r\n  coalesce(\r\n    items('For_each')?['almqd_alm_departmentid'],\r\n    ''\r\n  )\r\n)",
+                      0
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Set_variable_-_till_dept": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "varAppliedAt",
+                    "value": "@{items('For_each')?['almqd_alm_location']}/@{items('For_each')?['almqd_alm_site']}/@{items('For_each')?['almqd_alm_plant']}/@{items('For_each')?['almqd_alm_department']}"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a9f1bafa-6b1f-4f75-9048-cbcdeacff269"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Set_variable_-_till_plant": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "varAppliedAt",
+                      "value": "@{items('For_each')?['almqd_alm_location']}/@{items('For_each')?['almqd_alm_site']}/@{items('For_each')?['almqd_alm_plant']}"
+                    },
+                    "metadata": {
+                      "operationMetadataId": "6574e850-c1e6-4bb3-a79d-9f48b05a48cd"
+                    }
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "ce1c49fe-f79b-4ce0-a59e-8a4d3e672182"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_get_hierarchy_record": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c65a2d51-6f1f-4827-88f2-d423a725e697"
+          }
+        },
+        "Update_a_row": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_tasktrackers",
+              "recordId": "@triggerOutputs()?['body/almqd_alm_tasktrackerid']",
+              "item/almqd_alm_isrunflow": false
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "UpdateOnlyRecord",
+              "connectionName": "shared_commondataserviceforapps-1"
+            }
+          },
+          "runAfter": {
+            "Switch": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "67bec4da-61de-48ff-970a-d4e64be9121e"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

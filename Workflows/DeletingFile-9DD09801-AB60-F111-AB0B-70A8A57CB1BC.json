@@ -1,0 +1,107 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_onedriveforbusiness_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_Onedrive"
+        },
+        "api": {
+          "name": "shared_onedriveforbusiness"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "Arab Standard Time",
+            "schedule": {
+              "hours": [
+                "1"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "38a6d6d8-73dc-496e-acc2-5664b1d196ad"
+          },
+          "type": "Recurrence"
+        }
+      },
+      "actions": {
+        "List_files_in_folder": {
+          "runAfter": {},
+          "metadata": {
+            "b!MwvIQZZmekOtwXaQwoPkDYZxP5zFSm5AstzlInX-1UEiHRXQhUsCQJdN4wifBWk_.01DT3A6J5S725NDMTAONFKMFRYVUEPWRBM": "/imports",
+            "operationMetadataId": "620c50f0-064b-467d-9f16-46b604e3801f"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_onedriveforbusiness_1",
+              "operationId": "ListFolderV2",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+            },
+            "parameters": {
+              "id": "b!MwvIQZZmekOtwXaQwoPkDYZxP5zFSm5AstzlInX-1UEiHRXQhUsCQJdN4wifBWk_.01DT3A6J5S725NDMTAONFKMFRYVUEPWRBM"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 1000
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_files_in_folder')?['body/value']",
+          "actions": {
+            "Delete_file": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "db9dae97-9981-4b6d-9326-c7df278e3ab9"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_onedriveforbusiness_1",
+                  "operationId": "DeleteFile",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+                },
+                "parameters": {
+                  "id": "@items('Apply_to_each')?['Id']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_files_in_folder": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c2ec2165-90cc-4e20-8b8d-f944ff7db337"
+          },
+          "type": "Foreach"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

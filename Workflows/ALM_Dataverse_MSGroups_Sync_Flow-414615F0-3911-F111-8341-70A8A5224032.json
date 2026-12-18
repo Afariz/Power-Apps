@@ -1,0 +1,1615 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_office365groups_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_Office365_Groups"
+        },
+        "api": {
+          "name": "shared_office365groups"
+        }
+      },
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_MS_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "metadata": {
+            "operationMetadataId": "25a03d24-40a2-44cb-9598-657e7d8f1964"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "almqd_alm_usermanagement",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "almqd_alm_useremail, almqd_alm_role, almqd_userprincipalname , almqd_alm_approver , almqd_alm_viewer , almqd_alm_author,almqd_alm_delete"
+            },
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            }
+          }
+        }
+      },
+      "actions": {
+        "Compose_-_User_Email": {
+          "runAfter": {
+            "Scope-_Get_Group_Ids": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a307b447-29e5-464c-bd52-7fbc0d89a91f"
+          },
+          "type": "Compose",
+          "inputs": "@triggerOutputs()?['body/almqd_alm_useremail']"
+        },
+        "Compose_-_Role": {
+          "runAfter": {
+            "Compose_-_User_Email": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ad921c6c-46f4-4d17-a66f-080219569ef7"
+          },
+          "type": "Compose",
+          "inputs": "@triggerOutputs()?['body/almqd_alm_role']"
+        },
+        "Switch": {
+          "runAfter": {
+            "Condition:_for_approver": [
+              "Succeeded"
+            ]
+          },
+          "cases": {
+            "Case_-_Supervisor": {
+              "case": "Supervisor",
+              "actions": {
+                "Condition_-_check_if_supervisor_delete_false": {
+                  "actions": {
+                    "Add_member_to_supervisor_group": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "7da162a6-3e45-4fa3-915b-ae55b0725b01"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365groups_1",
+                          "operationId": "AddMemberToGroup",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                        },
+                        "parameters": {
+                          "groupId": "@outputs('Compose_-_Supervisor_Group_ID')",
+                          "userUpn": "@outputs('Compose_-_UPN')"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Compose_-_Catch_(Supervisor_add_failed)": {
+                      "runAfter": {
+                        "Add_member_to_supervisor_group": [
+                          "Failed"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "3c8b36cf-6889-4660-bafb-7da49ad65386"
+                      },
+                      "type": "Compose",
+                      "inputs": "@{outputs('Compose_-_User_Email')} already present in group"
+                    }
+                  },
+                  "runAfter": {},
+                  "else": {
+                    "actions": {
+                      "List_rows_-_Get_all_rows_for_which_user_has_supervisor_role": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "dadf9ca8-8e34-4f86-8e8f-2250635950ff"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "almqd_alm_usermanagements",
+                            "$filter": "almqd_alm_useremail eq '@{triggerOutputs()?['body/almqd_alm_useremail']}' and almqd_alm_role eq 'Supervisor' and almqd_alm_delete eq false"
+                          },
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps_1",
+                            "operationId": "ListRecords",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          }
+                        }
+                      },
+                      "Condition_-_check_if_user_is_Supervisor_in_other_hierarchies": {
+                        "actions": {
+                          "Remove_member_from_Supervisor_group_1": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "a03cdfbc-dfb2-4db7-a027-2705459762c1"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_office365groups_1",
+                                "operationId": "RemoveMemberFromGroup",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                              },
+                              "parameters": {
+                                "groupId": "@outputs('Compose_-_Supervisor_Group_ID')",
+                                "userUpn": "@outputs('Compose_-_UPN')"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Compose_-_Catch(Supervisor_remove_failed)__1": {
+                            "runAfter": {
+                              "Remove_member_from_Supervisor_group_1": [
+                                "Failed"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "17d64e1c-68f3-4819-bbee-4491f175e2d6"
+                            },
+                            "type": "Compose",
+                            "inputs": "@{outputs('Compose_-_User_Email')} not present in group"
+                          },
+                          "Delete_a_row_-_Supervisor_row_1": {
+                            "runAfter": {
+                              "Remove_member_from_Supervisor_group_1": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "f303ea24-dcc7-4f12-b10c-dc23effa662b"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "almqd_alm_usermanagements",
+                                "recordId": "@triggerOutputs()?['body/almqd_alm_usermanagementid']"
+                              },
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps_1",
+                                "operationId": "DeleteRecord",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              }
+                            }
+                          },
+                          "Update_a_row_-_supervisor": {
+                            "runAfter": {
+                              "Compose_-_Catch(Supervisor_remove_failed)__1": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "d1f20786-749f-4488-8d49-8d14bf56d5ce"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "almqd_alm_usermanagements",
+                                "recordId": "@triggerOutputs()?['body/almqd_alm_usermanagementid']",
+                                "item/almqd_alm_delete": false,
+                                "item/almqd_alm_isactive": "@triggerOutputs()?['body/almqd_alm_isactive']"
+                              },
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps_1",
+                                "operationId": "UpdateOnlyRecord",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              }
+                            }
+                          }
+                        },
+                        "runAfter": {
+                          "List_rows_-_Get_all_rows_for_which_user_has_supervisor_role": [
+                            "Succeeded"
+                          ]
+                        },
+                        "else": {
+                          "actions": {
+                            "Delete_a_row_-_Supervisor_row": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "f303ea24-dcc7-4f12-b10c-dc23effa662b"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "entityName": "almqd_alm_usermanagements",
+                                  "recordId": "@triggerOutputs()?['body/almqd_alm_usermanagementid']"
+                                },
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps_1",
+                                  "operationId": "DeleteRecord",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "expression": {
+                          "and": [
+                            {
+                              "equals": [
+                                "@length(\r\n  outputs('List_rows_-_Get_all_rows_for_which_user_has_supervisor_role')?['body/value']\r\n)",
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "203d3ab0-9fee-40f0-88f3-fb182138b531"
+                        },
+                        "type": "If"
+                      }
+                    }
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@triggerOutputs()?['body/almqd_alm_delete']",
+                          "@false"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8c61fc4c-00b7-494f-9fa0-a95400b4bb0b"
+                  },
+                  "type": "If"
+                },
+                "List_rows_-_check_user_is_operator_in_any_hierarchy": {
+                  "runAfter": {
+                    "Condition_-_check_if_supervisor_delete_false": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "15c74da5-0bac-432f-96d3-46fac9044538"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "almqd_alm_usermanagements",
+                      "$filter": "almqd_alm_useremail eq '@{triggerOutputs()?['body/almqd_alm_useremail']}' and almqd_alm_role eq 'Operator' and almqd_alm_delete eq false"
+                    },
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    }
+                  }
+                },
+                "Condition_-_check_if_user_is_still_operator_for_any_hierarchy": {
+                  "actions": {
+                    "Remove_member_from_Operator_groups_1": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "14d32c53-0db8-438d-801a-40be7c43c77a"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365groups_1",
+                          "operationId": "RemoveMemberFromGroup",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                        },
+                        "parameters": {
+                          "groupId": "@outputs('Compose_-_Operator_Group_ID')",
+                          "userUpn": "@outputs('Compose_-_UPN')"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Compose_-_Catch(Operator_remove_failed)_1": {
+                      "runAfter": {
+                        "Remove_member_from_Operator_groups_1": [
+                          "Failed"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "70089426-2a5d-4366-850a-912c7ce6e2c1"
+                      },
+                      "type": "Compose",
+                      "inputs": "@{outputs('Compose_-_User_Email')} not present in group"
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows_-_check_user_is_operator_in_any_hierarchy": [
+                      "Succeeded"
+                    ]
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@length\r\n(\r\n outputs('List_rows_-_check_user_is_operator_in_any_hierarchy')?['body/value']\r\n)",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a05ed194-ee36-4a7d-9f99-38f6a5c4abd6"
+                  },
+                  "type": "If"
+                }
+              }
+            },
+            "Case_-_Operator": {
+              "case": "Operator",
+              "actions": {
+                "Condition_-_check_if_operator_delete_false": {
+                  "actions": {
+                    "Add_member_to_Operator_group": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "a254e9b6-62a9-4111-a7ce-bfa06f008307"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365groups_1",
+                          "operationId": "AddMemberToGroup",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                        },
+                        "parameters": {
+                          "groupId": "@outputs('Compose_-_Operator_Group_ID')",
+                          "userUpn": "@triggerOutputs()?['body/almqd_userprincipalname']"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Compose_-_Catch(Operator_add_failed)": {
+                      "runAfter": {
+                        "Add_member_to_Operator_group": [
+                          "Failed"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "39b080f5-f8c5-4d99-b5c1-6c74f3e99d08"
+                      },
+                      "type": "Compose",
+                      "inputs": "@{outputs('Compose_-_User_Email')} already present in group"
+                    }
+                  },
+                  "runAfter": {},
+                  "else": {
+                    "actions": {
+                      "List_rows_-_Get_all_rows_for_which_user_has_operator_role": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "5dd097a2-f0ba-4fc3-9ab0-8b903a89cec6"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "almqd_alm_usermanagements",
+                            "$filter": "almqd_alm_useremail eq '@{triggerOutputs()?['body/almqd_alm_useremail']}' and almqd_alm_role eq 'Operator' and almqd_alm_delete eq false"
+                          },
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps_1",
+                            "operationId": "ListRecords",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          }
+                        }
+                      },
+                      "Condition_-_check_if_user_is_operator_in_other_hierarchies": {
+                        "actions": {
+                          "Remove_member_from_Operator_group": {
+                            "runAfter": {},
+                            "metadata": {
+                              "operationMetadataId": "60e0ffed-8a2b-4399-be11-732ea7b03109"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "host": {
+                                "connectionName": "shared_office365groups_1",
+                                "operationId": "RemoveMemberFromGroup",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                              },
+                              "parameters": {
+                                "groupId": "@outputs('Compose_-_Operator_Group_ID')",
+                                "userUpn": "@outputs('Compose_-_UPN')"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "Compose_-_Catch(Operator_remove_failed)_": {
+                            "runAfter": {
+                              "Remove_member_from_Operator_group": [
+                                "Failed"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "32094463-83db-4121-b294-a9e556241f34"
+                            },
+                            "type": "Compose",
+                            "inputs": "@{outputs('Compose_-_User_Email')} not present in group"
+                          },
+                          "Delete_a_row_-_Operator_row_1": {
+                            "runAfter": {
+                              "Remove_member_from_Operator_group": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "5ac3ae70-7e8f-4ed3-a89e-f30f4e5bd1da"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "almqd_alm_usermanagements",
+                                "recordId": "@triggerOutputs()?['body/almqd_alm_usermanagementid']"
+                              },
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps_1",
+                                "operationId": "DeleteRecord",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              }
+                            }
+                          },
+                          "Update_a_row_-_operator": {
+                            "runAfter": {
+                              "Compose_-_Catch(Operator_remove_failed)_": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "874aeab5-dc48-405d-a3f3-ad91d7283cf4"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "almqd_alm_usermanagements",
+                                "recordId": "@triggerOutputs()?['body/almqd_alm_usermanagementid']",
+                                "item/almqd_alm_delete": false,
+                                "item/almqd_alm_isactive": "@triggerOutputs()?['body/almqd_alm_isactive']"
+                              },
+                              "host": {
+                                "connectionName": "shared_commondataserviceforapps_1",
+                                "operationId": "UpdateOnlyRecord",
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                              }
+                            }
+                          }
+                        },
+                        "runAfter": {
+                          "List_rows_-_Get_all_rows_for_which_user_has_operator_role": [
+                            "Succeeded"
+                          ]
+                        },
+                        "else": {
+                          "actions": {
+                            "Delete_a_row_-_Operator_row": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "5ac3ae70-7e8f-4ed3-a89e-f30f4e5bd1da"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "entityName": "almqd_alm_usermanagements",
+                                  "recordId": "@triggerOutputs()?['body/almqd_alm_usermanagementid']"
+                                },
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps_1",
+                                  "operationId": "DeleteRecord",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "expression": {
+                          "and": [
+                            {
+                              "equals": [
+                                "@length(\r\n  outputs('List_rows_-_Get_all_rows_for_which_user_has_operator_role')?['body/value']\r\n)",
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "515bee68-a1f1-46e3-a91c-041c02eb7696"
+                        },
+                        "type": "If"
+                      }
+                    }
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@triggerOutputs()?['body/almqd_alm_delete']",
+                          "@false"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c0f2add3-c554-400e-a003-4833e9c3cc2d"
+                  },
+                  "type": "If"
+                },
+                "List_rows_-_check_user_is_supervisor_in_any_hierarchy": {
+                  "runAfter": {
+                    "Condition_-_check_if_operator_delete_false": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "15c74da5-0bac-432f-96d3-46fac9044538"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "almqd_alm_usermanagements",
+                      "$filter": "almqd_alm_useremail eq '@{triggerOutputs()?['body/almqd_alm_useremail']}' and almqd_alm_role eq 'Supervisor' and almqd_alm_delete eq false"
+                    },
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    }
+                  }
+                },
+                "Condition_-_check_if_user_is_still_supervisor_for_any_hierarchy": {
+                  "actions": {
+                    "Remove_member_from_supervisor_group": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "a0d6166a-3ed0-43a1-8064-5d72fe13bea8"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365groups_1",
+                          "operationId": "RemoveMemberFromGroup",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                        },
+                        "parameters": {
+                          "groupId": "@outputs('Compose_-_Supervisor_Group_ID')",
+                          "userUpn": "@outputs('Compose_-_UPN')"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Compose_-_Catch(Supervisor_remove_failed)": {
+                      "runAfter": {
+                        "Remove_member_from_supervisor_group": [
+                          "Failed"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "e9708ced-ee9a-47a3-9c13-b84b15f4e6c9"
+                      },
+                      "type": "Compose",
+                      "inputs": "@{outputs('Compose_-_User_Email')} not present in group"
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows_-_check_user_is_supervisor_in_any_hierarchy": [
+                      "Succeeded"
+                    ]
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@length\r\n(\r\n  outputs('List_rows_-_check_user_is_supervisor_in_any_hierarchy')?['body/value']\r\n)",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "abcd598a-5fa9-4954-8ae9-c0bb666189e5"
+                  },
+                  "type": "If"
+                }
+              }
+            },
+            "Case_-_Admin": {
+              "case": "Admin",
+              "actions": {
+                "Condition_-_check_if_Admin_delete_false": {
+                  "actions": {
+                    "Scope_-_Remove_from_Operator_group": {
+                      "actions": {
+                        "Remove_member_from_operators_groups": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "15519f6c-fcbb-479b-ab7f-f273a93db089"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_office365groups_1",
+                              "operationId": "RemoveMemberFromGroup",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                            },
+                            "parameters": {
+                              "groupId": "@outputs('Compose_-_Operator_Group_ID')",
+                              "userUpn": "@outputs('Compose_-_UPN')"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Compose_-_Catch(Operator_remove_failed)": {
+                          "runAfter": {
+                            "Remove_member_from_operators_groups": [
+                              "Failed"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "e6ba0da3-38b9-4809-8b10-01482bef30d2"
+                          },
+                          "type": "Compose",
+                          "inputs": "@{outputs('Compose_-_User_Email')} not present in group"
+                        }
+                      },
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "36662ba8-c86a-40a3-8d44-f97d5dafb5c0"
+                      },
+                      "type": "Scope"
+                    },
+                    "Scope_-_Remove_from_Supervisor_group": {
+                      "actions": {
+                        "Remove_member_from_Supervisors_groups_": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "fa24c0b8-3b94-4867-8649-985901e4eacc"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_office365groups_1",
+                              "operationId": "RemoveMemberFromGroup",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                            },
+                            "parameters": {
+                              "groupId": "@outputs('Compose_-_Supervisor_Group_ID')",
+                              "userUpn": "@outputs('Compose_-_UPN')"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Compose_-_Catch(supervisors_remove_failed)": {
+                          "runAfter": {
+                            "Remove_member_from_Supervisors_groups_": [
+                              "Failed"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "4dd1325f-008d-4a08-aaa0-1a2bac4d2ce0"
+                          },
+                          "type": "Compose",
+                          "inputs": "@{outputs('Compose_-_User_Email')} not present in group"
+                        }
+                      },
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "b88ac236-1aba-4324-bbac-6b041956edcf"
+                      },
+                      "type": "Scope"
+                    },
+                    "Add_member_to_Admin_group": {
+                      "runAfter": {
+                        "Scope_-_Remove_from_Operator_group": [
+                          "Succeeded"
+                        ],
+                        "Scope_-_Remove_from_Supervisor_group": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b538a07c-b99e-4ca2-9107-53fd4b5119dd"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365groups_1",
+                          "operationId": "AddMemberToGroup",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                        },
+                        "parameters": {
+                          "groupId": "@outputs('Compose_-_Admin_Group_ID')",
+                          "userUpn": "@outputs('Compose_-_UPN')"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Compose_-_Catch(admin_add_failed)": {
+                      "runAfter": {
+                        "Add_member_to_Admin_group": [
+                          "Failed"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "e4f39195-a5d2-4cfd-9e7b-c9ab3057989b"
+                      },
+                      "type": "Compose",
+                      "inputs": "@{outputs('Compose_-_User_Email')} already present in group"
+                    }
+                  },
+                  "runAfter": {},
+                  "else": {
+                    "actions": {
+                      "Remove_member_from_group": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "bf8dbd78-0a21-4021-aa56-838466496279"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_office365groups_1",
+                            "operationId": "RemoveMemberFromGroup",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                          },
+                          "parameters": {
+                            "groupId": "@outputs('Compose_-_Admin_Group_ID')",
+                            "userUpn": "@outputs('Compose_-_UPN')"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      },
+                      "Compose_-_Catch(admin_remove_failed)": {
+                        "runAfter": {
+                          "Remove_member_from_group": [
+                            "Failed"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "888c335f-5668-4c11-93ab-ee028ea77e66"
+                        },
+                        "type": "Compose",
+                        "inputs": "@{outputs('Compose_-_User_Email')} not present in group"
+                      },
+                      "Delete_a_row_-_admin": {
+                        "runAfter": {
+                          "Remove_member_from_group": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "d902123c-4b2a-4a97-8a6e-88133885518b"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "almqd_alm_usermanagements",
+                            "recordId": "@triggerOutputs()?['body/almqd_alm_usermanagementid']"
+                          },
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps_1",
+                            "operationId": "DeleteRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          }
+                        }
+                      },
+                      "Update_a_row_-_Admin": {
+                        "runAfter": {
+                          "Compose_-_Catch(admin_remove_failed)": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "47d57f23-0e39-491d-86ee-d615e64f81da"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "almqd_alm_usermanagements",
+                            "recordId": "@triggerOutputs()?['body/almqd_alm_usermanagementid']",
+                            "item/almqd_alm_delete": false,
+                            "item/almqd_alm_isactive": true
+                          },
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps_1",
+                            "operationId": "UpdateOnlyRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@triggerOutputs()?['body/almqd_alm_delete']",
+                          "@false"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2f6e5b03-36d0-4b17-9bd4-e0c52c6eee7b"
+                  },
+                  "type": "If"
+                }
+              }
+            }
+          },
+          "default": {
+            "actions": {}
+          },
+          "expression": "@outputs('Compose_-_Role')",
+          "metadata": {
+            "operationMetadataId": "24e8c2a9-6f17-4049-985e-d2d95c76f88d"
+          },
+          "type": "Switch"
+        },
+        "Compose_-_UPN": {
+          "runAfter": {
+            "Compose_-_Role": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "21c3d234-1ec6-4ef0-9753-e9f88f5cc6a0"
+          },
+          "type": "Compose",
+          "inputs": "@triggerOutputs()?['body/almqd_userprincipalname']"
+        },
+        "Condition:_for_viewer": {
+          "actions": {
+            "Scope:_Try_add_user_to_viewer_group": {
+              "actions": {
+                "Add_member_to_Viewer_group": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "1f3e71fe-74dc-4270-9bc2-6389247dc61d"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365groups_1",
+                      "operationId": "AddMemberToGroup",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                    },
+                    "parameters": {
+                      "groupId": "@outputs('Compose_-_Viewer_Group_ID')",
+                      "userUpn": "@outputs('Compose_-_UPN')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "3050cd14-9eb7-4fea-a97c-fe87e4a68051"
+              },
+              "type": "Scope"
+            },
+            "Scope:_Catch": {
+              "actions": {
+                "Compose_6": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "527c100a-fbb1-46c7-9bd8-255598ae05f4"
+                  },
+                  "type": "Compose",
+                  "inputs": "@concat('User ', triggerOutputs()?['body/almqd_alm_useremail'], ' is already in the group.')"
+                }
+              },
+              "runAfter": {
+                "Scope:_Try_add_user_to_viewer_group": [
+                  "Failed"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "0bc1deba-809d-4743-8a0c-25dc29c5feb8"
+              },
+              "type": "Scope"
+            }
+          },
+          "runAfter": {
+            "Compose_-_UPN": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Condition_-_check_if_user_is_viewer_in_other_hierarchies": {
+                "actions": {
+                  "Scope_-_Try_Remove_from_Viewer_Group": {
+                    "actions": {
+                      "Remove_member_from_viewer_group": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "d5bb83c5-e867-4d23-8afe-919bec76198a"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_office365groups_1",
+                            "operationId": "RemoveMemberFromGroup",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                          },
+                          "parameters": {
+                            "groupId": "@outputs('Compose_-_Viewer_Group_ID')",
+                            "userUpn": "@outputs('Compose_-_UPN')"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    },
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "3050cd14-9eb7-4fea-a97c-fe87e4a68051"
+                    },
+                    "type": "Scope"
+                  },
+                  "Scope:_Catch_2": {
+                    "actions": {
+                      "Compose_7": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "d16811c8-e7f4-46a6-8e6b-4d7b8f6e0a70"
+                        },
+                        "type": "Compose",
+                        "inputs": "@concat('User ', triggerOutputs()?['body/almqd_alm_useremail'], ' user does not exist.')"
+                      }
+                    },
+                    "runAfter": {
+                      "Scope_-_Try_Remove_from_Viewer_Group": [
+                        "Failed"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "1852d7d2-f499-42dd-9698-795a61226f91"
+                    },
+                    "type": "Scope"
+                  }
+                },
+                "runAfter": {
+                  "List_rows_-_Get_all_the_rows_in_which_user_is_viewer": [
+                    "Succeeded"
+                  ]
+                },
+                "expression": {
+                  "and": [
+                    {
+                      "equals": [
+                        "@length(outputs('List_rows_-_Get_all_the_rows_in_which_user_is_viewer')?['body/value'])",
+                        0
+                      ]
+                    }
+                  ]
+                },
+                "metadata": {
+                  "operationMetadataId": "a22827e0-9ea8-49eb-bace-bc1dda9ad9fe"
+                },
+                "type": "If"
+              },
+              "List_rows_-_Get_all_the_rows_in_which_user_is_viewer": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "e0e4b63c-cb23-454a-ab44-f9be010deafe"
+                },
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "almqd_alm_usermanagements",
+                    "$filter": "almqd_alm_useremail eq '@{triggerOutputs()?['body/almqd_alm_useremail']}' and almqd_alm_viewer and almqd_alm_delete eq false"
+                  },
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps_1",
+                    "operationId": "ListRecords",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  }
+                }
+              }
+            }
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/almqd_alm_viewer']",
+                  "@true"
+                ]
+              },
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/almqd_alm_delete']",
+                  "@false"
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "25bdcbd4-8ffb-4b75-b952-5159ff05b7ec"
+          },
+          "type": "If"
+        },
+        "Condition:_for_author": {
+          "actions": {
+            "Scope:_Try_add_user_to__author_group": {
+              "actions": {
+                "Add_member_to_author_group": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "1f3e71fe-74dc-4270-9bc2-6389247dc61d"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365groups_1",
+                      "operationId": "AddMemberToGroup",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                    },
+                    "parameters": {
+                      "groupId": "@outputs('Compose_-_Author_Group_ID')",
+                      "userUpn": "@outputs('Compose_-_UPN')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "3050cd14-9eb7-4fea-a97c-fe87e4a68051"
+              },
+              "type": "Scope"
+            },
+            "Scope:_Catch_4": {
+              "actions": {
+                "Compose_9": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "b1cb5240-d8af-49de-bb4a-5a7edd5a0059"
+                  },
+                  "type": "Compose",
+                  "inputs": "@concat('User ', triggerOutputs()?['body/almqd_alm_useremail'], ' is already in the group.')"
+                }
+              },
+              "runAfter": {
+                "Scope:_Try_add_user_to__author_group": [
+                  "Failed"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6869ca61-14f8-4040-a6f5-d5461fc7689b"
+              },
+              "type": "Scope"
+            }
+          },
+          "runAfter": {
+            "Condition:_for_viewer": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "List_rows_-_Get_all_the_rows_in_which_user_is_author": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "e0e4b63c-cb23-454a-ab44-f9be010deafe"
+                },
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "almqd_alm_usermanagements",
+                    "$filter": "almqd_alm_useremail eq '@{triggerOutputs()?['body/almqd_alm_useremail']}' and almqd_alm_author and almqd_alm_delete eq false"
+                  },
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps_1",
+                    "operationId": "ListRecords",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  }
+                }
+              },
+              "Condition_-_check_if_user_is_author_in_other_hierarchies": {
+                "actions": {
+                  "Scope_:_try_remove_author": {
+                    "actions": {
+                      "Remove_member_from_author_group": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "d5bb83c5-e867-4d23-8afe-919bec76198a"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_office365groups_1",
+                            "operationId": "RemoveMemberFromGroup",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                          },
+                          "parameters": {
+                            "groupId": "@outputs('Compose_-_Author_Group_ID')",
+                            "userUpn": "@outputs('Compose_-_UPN')"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    },
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "442384ca-2ab5-4684-93d9-0e0c92860cb7"
+                    },
+                    "type": "Scope"
+                  },
+                  "Scope:_Catch_3": {
+                    "actions": {
+                      "Compose_8": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "512e1da0-b846-48ed-be5b-98563781cc54"
+                        },
+                        "type": "Compose",
+                        "inputs": "@concat('User ', triggerOutputs()?['body/almqd_alm_useremail'], ' user does not exist.')"
+                      }
+                    },
+                    "runAfter": {
+                      "Scope_:_try_remove_author": [
+                        "Failed"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "ddb28928-3a1d-46e0-ae6e-bed2c8e29fdf"
+                    },
+                    "type": "Scope"
+                  }
+                },
+                "runAfter": {
+                  "List_rows_-_Get_all_the_rows_in_which_user_is_author": [
+                    "Succeeded"
+                  ]
+                },
+                "expression": {
+                  "and": [
+                    {
+                      "equals": [
+                        "@length(outputs('List_rows_-_Get_all_the_rows_in_which_user_is_author')?['body/value'])",
+                        0
+                      ]
+                    }
+                  ]
+                },
+                "metadata": {
+                  "operationMetadataId": "db7c9a8c-c11f-4d00-a7e8-e3e01cef9c37"
+                },
+                "type": "If"
+              }
+            }
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/almqd_alm_author']",
+                  "@true"
+                ]
+              },
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/almqd_alm_delete']",
+                  "@false"
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "25bdcbd4-8ffb-4b75-b952-5159ff05b7ec"
+          },
+          "type": "If"
+        },
+        "Condition:_for_approver": {
+          "actions": {
+            "Scope:_Try_add_user_to_approver_group": {
+              "actions": {
+                "Add_member_to_approver_group": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "1f3e71fe-74dc-4270-9bc2-6389247dc61d"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365groups_1",
+                      "operationId": "AddMemberToGroup",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                    },
+                    "parameters": {
+                      "groupId": "@outputs('Compose_-_Approver_Group_ID')",
+                      "userUpn": "@outputs('Compose_-_UPN')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "3050cd14-9eb7-4fea-a97c-fe87e4a68051"
+              },
+              "type": "Scope"
+            },
+            "Scope:_Catch_6": {
+              "actions": {
+                "Compose_11": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "3a928754-98a9-4f6c-8f08-81d67ee659e3"
+                  },
+                  "type": "Compose",
+                  "inputs": "@concat('User ', triggerOutputs()?['body/almqd_alm_useremail'], ' is already in the group.')"
+                }
+              },
+              "runAfter": {
+                "Scope:_Try_add_user_to_approver_group": [
+                  "Failed"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "52f4d931-b309-48a4-ad3d-318a56d50524"
+              },
+              "type": "Scope"
+            }
+          },
+          "runAfter": {
+            "Condition:_for_author": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "List_rows_-_Get_all_the_rows_in_which_user_is_approver": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "e0e4b63c-cb23-454a-ab44-f9be010deafe"
+                },
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "almqd_alm_usermanagements",
+                    "$filter": "almqd_alm_useremail eq '@{triggerOutputs()?['body/almqd_alm_useremail']}' and almqd_alm_approver and almqd_alm_delete eq false"
+                  },
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps_1",
+                    "operationId": "ListRecords",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  }
+                }
+              },
+              "Condition_-_check_if_user_is_approver_in_other_hierarchies": {
+                "actions": {
+                  "Scope_:_try_remove_Approver": {
+                    "actions": {
+                      "Remove_member_from_approver_group": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "d5bb83c5-e867-4d23-8afe-919bec76198a"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_office365groups_1",
+                            "operationId": "RemoveMemberFromGroup",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365groups"
+                          },
+                          "parameters": {
+                            "groupId": "@outputs('Compose_-_Approver_Group_ID')",
+                            "userUpn": "@outputs('Compose_-_UPN')"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    },
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "e4f990c9-3462-48e2-ab49-c7966029b7e6"
+                    },
+                    "type": "Scope"
+                  },
+                  "Scope:_Catch_5": {
+                    "actions": {
+                      "Compose_10": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "da1df49e-b670-409f-ab01-0c01543136e6"
+                        },
+                        "type": "Compose",
+                        "inputs": "@concat('User ', triggerOutputs()?['body/almqd_alm_useremail'], ' user does not exist.')"
+                      }
+                    },
+                    "runAfter": {
+                      "Scope_:_try_remove_Approver": [
+                        "Failed"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "16c09d91-90e8-4396-9ee5-a8d48849adba"
+                    },
+                    "type": "Scope"
+                  }
+                },
+                "runAfter": {
+                  "List_rows_-_Get_all_the_rows_in_which_user_is_approver": [
+                    "Succeeded"
+                  ]
+                },
+                "expression": {
+                  "and": [
+                    {
+                      "equals": [
+                        "@length(outputs('List_rows_-_Get_all_the_rows_in_which_user_is_approver')?['body/value'])",
+                        0
+                      ]
+                    }
+                  ]
+                },
+                "metadata": {
+                  "operationMetadataId": "8a8a020a-951d-4718-98a4-8064459d9afd"
+                },
+                "type": "If"
+              }
+            }
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/almqd_alm_approver']",
+                  "@true"
+                ]
+              },
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/almqd_alm_delete']",
+                  "@false"
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "25bdcbd4-8ffb-4b75-b952-5159ff05b7ec"
+          },
+          "type": "If"
+        },
+        "Scope-_Get_Group_Ids": {
+          "actions": {
+            "List_rows_-_Get_Admin_Group_ID": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "4f05f144-a153-4b6f-b7dd-3869ef2b342a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_appidconfigurations",
+                  "$filter": "almqd_alm_apptitle eq 'Grp_Admins' "
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "List_rows_-_Get_Approver_Group_ID": {
+              "runAfter": {
+                "List_rows_-_Get_Admin_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4f05f144-a153-4b6f-b7dd-3869ef2b342a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_appidconfigurations",
+                  "$filter": "almqd_alm_apptitle eq 'Grp_Approvers' "
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "List_rows_-_Get_Authors_Group_ID": {
+              "runAfter": {
+                "List_rows_-_Get_Approver_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4f05f144-a153-4b6f-b7dd-3869ef2b342a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_appidconfigurations",
+                  "$filter": "almqd_alm_apptitle eq 'Grp_Authors' "
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "List_rows_-_Get_Operator_Group_ID": {
+              "runAfter": {
+                "List_rows_-_Get_Authors_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4f05f144-a153-4b6f-b7dd-3869ef2b342a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_appidconfigurations",
+                  "$filter": "almqd_alm_apptitle eq 'Grp_Operators' "
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "List_rows_-_Get_Supervisor_Group_ID": {
+              "runAfter": {
+                "List_rows_-_Get_Operator_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4f05f144-a153-4b6f-b7dd-3869ef2b342a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_appidconfigurations",
+                  "$filter": "almqd_alm_apptitle eq 'Grp_Supervisors' "
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "List_rows_-_Get_Viewer_Group_ID": {
+              "runAfter": {
+                "List_rows_-_Get_Supervisor_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4f05f144-a153-4b6f-b7dd-3869ef2b342a"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_appidconfigurations",
+                  "$filter": "almqd_alm_apptitle eq 'Grp_Viewers' "
+                },
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                }
+              }
+            },
+            "Compose_-_Approver_Group_ID": {
+              "runAfter": {
+                "List_rows_-_Get_Viewer_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cbb817ae-854f-47d0-b872-80a4cbdf7a76"
+              },
+              "type": "Compose",
+              "inputs": "@first(outputs('List_rows_-_Get_Approver_Group_ID')?['body']?['value'])?['almqd_alm_appid']"
+            },
+            "Compose_-_Author_Group_ID": {
+              "runAfter": {
+                "Compose_-_Approver_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cbb817ae-854f-47d0-b872-80a4cbdf7a76"
+              },
+              "type": "Compose",
+              "inputs": "@first(outputs('List_rows_-_Get_Authors_Group_ID')?['body']?['value'])?['almqd_alm_appid']"
+            },
+            "Compose_-_Operator_Group_ID": {
+              "runAfter": {
+                "Compose_-_Author_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cbb817ae-854f-47d0-b872-80a4cbdf7a76"
+              },
+              "type": "Compose",
+              "inputs": "@first(outputs('List_rows_-_Get_Operator_Group_ID')?['body']?['value'])?['almqd_alm_appid']"
+            },
+            "Compose_-_Supervisor_Group_ID": {
+              "runAfter": {
+                "Compose_-_Operator_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cbb817ae-854f-47d0-b872-80a4cbdf7a76"
+              },
+              "type": "Compose",
+              "inputs": "@first(outputs('List_rows_-_Get_Supervisor_Group_ID')?['body']?['value'])?['almqd_alm_appid']"
+            },
+            "Compose_-_Viewer_Group_ID": {
+              "runAfter": {
+                "Compose_-_Supervisor_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cbb817ae-854f-47d0-b872-80a4cbdf7a76"
+              },
+              "type": "Compose",
+              "inputs": "@first(outputs('List_rows_-_Get_Viewer_Group_ID')?['body']?['value'])?['almqd_alm_appid']"
+            },
+            "Compose_-_Admin_Group_ID": {
+              "runAfter": {
+                "Compose_-_Viewer_Group_ID": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "cbb817ae-854f-47d0-b872-80a4cbdf7a76"
+              },
+              "type": "Compose",
+              "inputs": "@first(outputs('List_rows_-_Get_Admin_Group_ID')?['body']?['value'])?['almqd_alm_appid']"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "2bf13506-99c4-4930-b266-a0e84a02f399"
+          },
+          "type": "Scope"
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
