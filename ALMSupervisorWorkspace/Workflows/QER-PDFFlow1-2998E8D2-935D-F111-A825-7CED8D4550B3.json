@@ -1,0 +1,814 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_azureblob": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_SV_AzureBlobStorage"
+        },
+        "api": {
+          "name": "shared_azureblob"
+        }
+      },
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_Sup_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_onedriveforbusiness_2": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_SupervisorConRef_OneDrive"
+        },
+        "api": {
+          "name": "shared_onedriveforbusiness"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "41492623-802c-423e-b420-0f6954801a3e"
+          },
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "title": "Trigger date",
+                  "type": "string",
+                  "format": "date",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter or select a date (YYYY-MM-DD)",
+                  "x-ms-content-hint": "DATE"
+                },
+                "date_1": {
+                  "title": "Trigger date 1",
+                  "type": "string",
+                  "format": "date",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter or select a date (YYYY-MM-DD)",
+                  "x-ms-content-hint": "DATE"
+                },
+                "text": {
+                  "title": "Input",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "Location",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_2": {
+                  "title": "Site",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_3": {
+                  "title": "Area",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "date",
+                "date_1",
+                "text",
+                "text_1",
+                "text_2",
+                "text_3"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Compose": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "3386e7b4-5f0e-470b-b22b-33f952f47ca6"
+          },
+          "type": "Compose",
+          "inputs": "@formatDateTime(startOfDay(utcNow()), 'yyyy-MM-ddTHH:mm:ssZ')"
+        },
+        "Compose_2": {
+          "runAfter": {
+            "List_rows_:_QER_Main_Table": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d1e238c4-30e3-49be-b164-87a5c6d56dd3"
+          },
+          "type": "Compose",
+          "inputs": "@outputs('List_rows_:_QER_Main_Table')?['body/value']"
+        },
+        "Initialize_variable": {
+          "runAfter": {
+            "Compose_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7cc8d1f0-0d02-4471-b616-a4c142a94c98"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varHTML",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Append_to_string_variable": {
+          "runAfter": {
+            "Initialize_variable_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "273e6acc-56be-43ed-b869-34c3561bc0c3"
+          },
+          "type": "AppendToStringVariable",
+          "inputs": {
+            "name": "varHTML",
+            "value": "<html>\n<head>\n<meta charset=\"UTF-8\">\n\n<style>\n@page {\n    size: A4 landscape;\n    margin: 15px;\n}\n\nbody {\n    font-family: Arial, sans-serif;\n    margin: 0;\n}\n\n.header {\n    background-color: #1f5fbf;\n    color: white;\n    padding: 12px;\n    font-size: 20px;\n    font-weight: bold;\n}\n\ntable {\n    width: 100%;\n    border-collapse: collapse;\n    table-layout: fixed;\n}\n\nth {\n    background: linear-gradient(to right, #1f1f1f, #3a3a3a);\n    color: white;\n    padding: 10px;\n    text-align: left;\n    font-size: 14px;\n}\n\ntd {\n    border: 1px solid #ddd;\n    padding: 10px;\n    vertical-align: top;\n    font-size: 13px;\n}\n\n.section-title {\n    color: #ff9900;\n    font-weight: bold;\n}\n\n</style>\n</head>\n\n<body>\n\n<div class=\"header\">\n    Daily Quality Assurance Report\n</div>\n\n<table>\n    <tr>\n        <th style=\"width:5%;\">Event ID</th>\n<th style=\"width:5%;\">ETQ Number</th>\n        <th style=\"width:12%;\">Issue Type</th>\n        <th style=\"width:10%;\">Location</th>\n        <th style=\"width:17%;\">Product / Material</th>\n        <th style=\"width:17%;\">Description</th>\n        <th style=\"width:17%;\">Evidence</th>\n        <th style=\"width:14%;\">Actions</th>\n    </tr>\n\n    \n "
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows_:_QER_Main_Table')?['body/value']",
+          "actions": {
+            "Compose_3": {
+              "runAfter": {
+                "Apply_to_each_3": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "75ba9480-7f42-4a34-8db7-0070c81f23b6"
+              },
+              "type": "Compose",
+              "inputs": "@take(body('List_rows_:_QER_Child_Doc')?['value'], 3)\r\n"
+            },
+            "Apply_to_each_3": {
+              "foreach": "@outputs('List_rows_:_QER_Child_Doc')?['body/value']",
+              "actions": {
+                "Compose_–_FileBase64_2": {
+                  "runAfter": {
+                    "Get_blob_content_(V2)": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a37c4fb7-d6c8-4b6d-a1fb-f3d54c176c7b"
+                  },
+                  "type": "Compose",
+                  "inputs": "@body('Get_blob_content_(V2)')?['$content']"
+                },
+                "Append_to_string_variable_:_VarImage": {
+                  "runAfter": {
+                    "Compose_5": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "929fdb52-dcc5-4e86-a606-b717b17430e5"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "VarImage",
+                    "value": "<img \n  src=\"data:image/@{last(split(items('Apply_to_each_3')?['almqd_qer_blobpath'],'/'))};base64,@{outputs('Compose_–_FileBase64_2')}\"\n  style=\"\n    width:50px;\n    height:50px;\n    object-fit:cover;\n    margin:4px;\n    border:1px solid #ccc;\n    display:inline-block;\n  \"\n/>\n"
+                  }
+                },
+                "Compose_5": {
+                  "runAfter": {
+                    "Compose_–_FileBase64_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a1599207-b3c0-4d43-ab84-b1e17bac1245"
+                  },
+                  "type": "Compose",
+                  "inputs": "@last(split(items('Apply_to_each_3')?['almqd_qer_blobpath'],'/'))"
+                },
+                "Get_blob_content_(V2)": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "0aeb7e63-4408-4084-843c-0fe2ccb8472b"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_azureblob",
+                      "operationId": "GetFileContent_V2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_azureblob"
+                    },
+                    "parameters": {
+                      "dataset": "AccountNameFromSettings",
+                      "id": "@items('Apply_to_each_3')?['almqd_qer_blobpath']",
+                      "inferContentType": true
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "Set_variable": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "79983a69-bb7e-41d1-8083-b7889a4f7c1a"
+              },
+              "type": "Foreach"
+            },
+            "Set_variable": {
+              "runAfter": {
+                "Apply_to_each_4": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c1818a95-5182-4540-bdca-c48789cbf9a5"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "VarImage",
+                "value": "@{null}"
+              }
+            },
+            "apply_each_for_inprocess": {
+              "foreach": "@outputs('List_rows_:_InProcess')?['body/value']",
+              "actions": {
+                "Append_to_string_variable_:_varmaterials": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c71b7210-0529-4896-8b6b-56fdb73d02f6"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "varmaterials",
+                    "value": " <b>Product:</b> @{items('apply_each_for_inprocess')?['almqd_qer_productname']}<br>\n            <b>Qty:</b>@{items('apply_each_for_inprocess')?['almqd_qer_affectedquantity']} @{items('apply_each_for_inprocess')?['almqd_qer_unit']}<br>\n            <b>Status: @{items('apply_each_for_inprocess')?['almqd_qer_proposeddispositiondecision']}</b>"
+                  }
+                }
+              },
+              "runAfter": {
+                "Set_variable_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "35c0a478-b1a4-4167-ac98-7cd3629a1160"
+              },
+              "type": "Foreach"
+            },
+            "Append_to_string_variable_5": {
+              "runAfter": {
+                "Compose_3": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ff757c48-c0b0-4df0-b28d-0bf88c5bd3f0"
+              },
+              "type": "AppendToStringVariable",
+              "inputs": {
+                "name": "varHTML",
+                "value": "<tr>\n        <td>@{items('Apply_to_each')?['almqd_id']}\n             <br>@{formatDateTime(items('Apply_to_each')?['almqd_qer_requesteddate'],'HH:mm')}<br>\n\n\n            \n        </td>\n<td>\n@{items('Apply_to_each')?['almqd_qer_etqnumber']}\n </td>\n <td>\n\n@{if(empty(items('Apply_to_each')?['almqd_qer_issue']),'',concat('<div style=\"background:#1f5fbf;color:white;display:inline-block;padding:4px 8px;font-size:12px;font-weight:bold;border-radius:4px;margin-bottom:6px;\">',items('Apply_to_each')?['almqd_qer_issue'],'</div>')) }\n\n@{if(empty(items('Apply_to_each')?['almqd_qer_priority'] \r\n\r\n), '', concat('<div style=\"background:#28a745;color:white;display:inline-block;padding:3px 10px;font-size:11px;font-weight:bold;border-radius:4px;\">', items('Apply_to_each')?['almqd_qer_priority'], '</div>'))}\n\n\n  </div>\n </td>\n\n       \n        \n\n        <td>\n            <b>Plant:</b>@{items('Apply_to_each')?['almqd_qer_plant']} <br>\n            <b>Area:</b> @{items('Apply_to_each')?['almqd_qer_departmentarea']}<br>\n            <b>Line:</b> @{items('Apply_to_each')?['almqd_qer_line']}<br>\n              <b>Machine: @{items('Apply_to_each')?['almqd_qer_machine']}</b> \n        </td>\n\n        <td>\n         @{variables('varmaterials')}\n        </td>\n\n        <td>\n            @{items('Apply_to_each')?['almqd_qer_description']}\n        </td>\n\n        <td style=\"white-space:nowrap;\" >\n            @{variables('VarImage')}\n        </td>\n\n        <td>\n            <span class=\"section-title\">⚠ Potential Cause</span>\n            <br>@{items('Apply_to_each')?['almqd_qer_potentialorimmediatedescription']}<br>\n\n            <div style=\"margin-top:10px;\">\n    \n    <div style=\"font-weight:bold; margin-bottom:4px;\">\n        Action Taken\n    </div>\n\n    <div style=\"\n        background:#fff8cc;\n        padding:10px;\n        border-radius:6px;\n        min-height:50px;\n        border:1px solid #f0e6a6;\n    \">\n        @{items('Apply_to_each')?['almqd_qer_actiontaken']}\n    </div>\n\n</div>\n        </td>\n    </tr>"
+              }
+            },
+            "Set_variable_2": {
+              "runAfter": {
+                "List_rows": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "478ab671-2268-4dc4-b9cb-81e49a3d03c0"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "varmaterials",
+                "value": "@{null}"
+              }
+            },
+            "List_rows_:_QER_Child_Doc": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "dcc2b921-1ffe-407c-af0f-f60dffecd117"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "almqd_qer_child_docs",
+                  "$filter": "almqd_qer_parentguid eq '@{items('Apply_to_each')?['almqd_qer_main_tableid']}' and almqd_qer_filename eq 'Image'",
+                  "$top": 3
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_rows_:_InProcess": {
+              "runAfter": {
+                "List_rows_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "51bef549-66dd-431d-95d3-47ebc9acac3b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "almqd_qer_child_inprocesses",
+                  "$filter": "almqd_qer_parentguid eq '@{items('Apply_to_each')?['almqd_qer_main_tableid']}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "List_raw_materials": {
+              "runAfter": {
+                "List_rows_:_InProcess": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6c175fc5-c4f2-4f45-932e-cae1f11273b5"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "almqd_qer_child_rawmaterials",
+                  "$filter": "almqd_qer_parentguid eq '@{items('Apply_to_each')?['almqd_qer_main_tableid']}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_2": {
+              "foreach": "@outputs('List_raw_materials')?['body/value']",
+              "actions": {
+                "Append_to_string_variable_2": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "1fd5b11c-015c-4a97-9fff-3ec7be5c562a"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "varmaterials",
+                    "value": " <b>Product:</b> <br>\n            <b>Qty:</b>@{items('Apply_to_each_2')?['almqd_qer_affectedquantity']} @{items('Apply_to_each_2')?['almqd_qer_unit']} <br>\n            <b>Status:</b>"
+                  }
+                }
+              },
+              "runAfter": {
+                "apply_each_for_inprocess": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "7b015dd0-2be0-416b-9fc3-5387015c88e3"
+              },
+              "type": "Foreach"
+            },
+            "List_rows": {
+              "runAfter": {
+                "List_raw_materials": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "73bec2c1-dd98-4adc-b41e-004ad433c142"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "almqd_qer_child_rawmilks",
+                  "$filter": "almqd_qer_parentguid eq '@{items('Apply_to_each')?['almqd_qer_main_tableid']}'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_4": {
+              "foreach": "@outputs('List_rows')?['body/value']",
+              "actions": {
+                "Append_to_string_variable_3": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "60182cf1-fc7d-4e3c-8579-effdb54cb624"
+                  },
+                  "type": "AppendToStringVariable",
+                  "inputs": {
+                    "name": "varmaterials",
+                    "value": " <b>Product:</b> <br>\n            <b>Qty:</b>@{items('Apply_to_each_4')?['almqd_qer_quantityisolated']} @{items('Apply_to_each_4')?['almqd_qer_unit']} <br>\n            <b>Status:</b>"
+                  }
+                }
+              },
+              "runAfter": {
+                "Apply_to_each_2": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "35c0a478-b1a4-4167-ac98-7cd3629a1160"
+              },
+              "type": "Foreach"
+            },
+            "List_rows_2": {
+              "runAfter": {
+                "List_rows_:_QER_Child_Doc": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "c5aee88b-5c08-48a6-8f4d-0f29eea0c87c"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "almqd_qer_main_tables"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_3": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "36f8615c-99a7-4347-9782-757a67b07314"
+          },
+          "type": "Foreach"
+        },
+        "Initialize_variable_2": {
+          "runAfter": {
+            "Initialize_variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5120c032-7279-42d7-8803-0908dea72301"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarImage",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Append_to_string_variable_4": {
+          "runAfter": {
+            "Apply_to_each": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "06d4d4bc-2937-44b0-9b57-a2ab6cddd699"
+          },
+          "type": "AppendToStringVariable",
+          "inputs": {
+            "name": "varHTML",
+            "value": "</table>\n\n</body>\n</html>\n"
+          }
+        },
+        "Create_file": {
+          "runAfter": {
+            "Append_to_string_variable_4": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5f8617ba-eae2-489c-bd92-26c3e59d0486"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_onedriveforbusiness_2",
+              "operationId": "CreateFile",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+            },
+            "parameters": {
+              "folderPath": "/QualityReport",
+              "name": "QER_Report_@{utcNow()}.html",
+              "body": "@variables('varHTML')"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "contentTransfer": {
+              "transferMode": "Chunked"
+            }
+          }
+        },
+        "Convert_file:_to_PDF": {
+          "runAfter": {
+            "Delay_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5cd3fc74-61af-416d-927b-5f1367dcd626"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_onedriveforbusiness_2",
+              "operationId": "ConvertFile",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+            },
+            "parameters": {
+              "id": "@outputs('Create_file')?['body/Id']",
+              "type": "PDF"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Create_file_:_PDF_FIle": {
+          "runAfter": {
+            "Convert_file:_to_PDF": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8fa744d4-cffa-41ff-9c92-22615e385a0f"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_onedriveforbusiness_2",
+              "operationId": "CreateFile",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+            },
+            "parameters": {
+              "folderPath": "/QualityReport",
+              "name": "QER_Report_@{utcNow()}.pdf",
+              "body": "@body('Convert_file:_to_PDF')"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "contentTransfer": {
+              "transferMode": "Chunked"
+            }
+          }
+        },
+        "Create_share_link": {
+          "runAfter": {
+            "Create_file_:_PDF_FIle": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "428a7631-b1e5-46ac-b5f6-93b7678f9846"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_onedriveforbusiness_2",
+              "operationId": "CreateShareLinkV2",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+            },
+            "parameters": {
+              "id": "@outputs('Create_file_:_PDF_FIle')?['body/Id']",
+              "type": "View",
+              "scope": "Organization"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Compose_4": {
+          "runAfter": {
+            "Create_share_link": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "17b88e62-231f-4459-a131-8294656fb4db"
+          },
+          "type": "Compose",
+          "inputs": "@{outputs('Create_share_link')?['body/WebUrl']}?download=1"
+        },
+        "Initialize_variable_3": {
+          "runAfter": {
+            "Append_to_string_variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f5b07a33-ac00-420a-b6b0-10c4b670d351"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varmaterials",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Respond_to_a_Power_App_or_flow": {
+          "runAfter": {
+            "Compose_4": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "111935a1-5256-42b4-ab3d-cc6cbac55841"
+          },
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "url": "@{outputs('Compose_4')}"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "title": "URL",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "Delay": {
+          "runAfter": {
+            "Respond_to_a_Power_App_or_flow": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "bf9a7321-5f57-4529-8801-b709aa7db3c0"
+          },
+          "type": "Wait",
+          "inputs": {
+            "interval": {
+              "count": 5,
+              "unit": "Minute"
+            }
+          }
+        },
+        "Delete_file_:_HTML": {
+          "runAfter": {
+            "Delay": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f6594c1f-0fef-429c-8c90-37f8650e7141"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_onedriveforbusiness_2",
+              "operationId": "DeleteFile",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+            },
+            "parameters": {
+              "id": "@outputs('Create_file')?['body/Id']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Delete_file_:_PDF": {
+          "runAfter": {
+            "Delete_file_:_HTML": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4b101d75-76c9-4be2-89c1-063256f8d8c6"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_onedriveforbusiness_2",
+              "operationId": "DeleteFile",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness"
+            },
+            "parameters": {
+              "id": "@outputs('Create_file_:_PDF_FIle')?['body/Id']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Compose_:_Plant_Filter_Condition": {
+          "runAfter": {
+            "Compose": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5ff9440c-6bdf-4657-9285-08dfd3c91dc6"
+          },
+          "type": "Compose",
+          "inputs": "@if(equals(triggerBody()?['text'], ''),true,concat('az_plant eq ''', triggerBody()?['text'], ''''))"
+        },
+        "List_rows_:_QER_Main_Table": {
+          "runAfter": {
+            "Compose_:_Plant_Filter_Condition": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "54f6fb21-aaa9-4015-9a36-664cbbd6cf0a"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "almqd_qer_main_tables",
+              "$filter": "modifiedon ge @{formatDateTime(triggerBody()?['date'],'yyyy-MM-ddTHH:mm:ssZ')} and modifiedon le @{formatDateTime(triggerBody()?['date_1'],'yyyy-MM-ddTHH:mm:ssZ')} and almqd_qer_status eq 'Submitted' @{if(empty(triggerBody()?['text']), '', concat(' and almqd_qer_plant eq ''', triggerBody()?['text'], ''''))}@{if(empty(triggerBody()?['text_1']), '', concat(' and almqd_qer_location eq ''', triggerBody()?['text_1'], ''''))}@{if(empty(triggerBody()?['text_2']), '', concat(' and almqd_qer_business eq ''', triggerBody()?['text_2'], ''''))}@{if(empty(triggerBody()?['text_3']), '', concat(' and almqd_qer_departmentarea eq ''', triggerBody()?['text_3'], ''''))}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Delay_2": {
+          "runAfter": {
+            "Create_file": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "379c1958-387c-43e6-9787-87f359611832"
+          },
+          "type": "Wait",
+          "inputs": {
+            "interval": {
+              "count": 2,
+              "unit": "Second"
+            }
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,1332 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_SV_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_azureblob": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_SV_AzureBlobStorage"
+        },
+        "api": {
+          "name": "shared_azureblob"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "startTime": "2026-04-01T04:30:00Z",
+            "schedule": {
+              "hours": [
+                "0"
+              ],
+              "minutes": [
+                5
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "6703cfef-662b-4923-9b44-823a05b30369"
+          },
+          "type": "Recurrence"
+        }
+      },
+      "actions": {
+        "Compose": {
+          "runAfter": {
+            "Scope_-_task_tracker": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "8f7f1d31-7e80-4b9b-ac75-d88120e52011"
+          },
+          "type": "Compose",
+          "inputs": "hello world"
+        },
+        "Scope_-_task_tracker": {
+          "actions": {
+            "List_rows_-_ALM_TaskTrackers": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "8e1e7a8b-f123-4926-be1f-7dfa04fc1fd6"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "almqd_alm_tasktrackers",
+                  "$filter": "almqd_alm_taskstatus eq 'Completed' and almqd_alm_taskcompletedon lt @{formatDateTime(addDays(utcNow(),-7),'yyyy-MM-ddTHH:mm:ssZ')} and  almqd_alm_tasktitle ne 'Action Form'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_-_ALM_TaskTrackers": {
+              "foreach": "@outputs('List_rows_-_ALM_TaskTrackers')?['body/value']",
+              "actions": {
+                "Scope__-_AuditLog_TaskTracker": {
+                  "actions": {
+                    "List_rows_-_ALM_audit_logs": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "8e1e7a8b-f123-4926-be1f-7dfa04fc1fd6"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "almqd_alm_auditlog_tasktrackers",
+                          "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasktrackerid']}'"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Apply_to_each_-_AuditLog_TaskTracker": {
+                      "foreach": "@outputs('List_rows_-_ALM_audit_logs')?['body/value']",
+                      "actions": {
+                        "Add_a_new_row_1": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "19c2d47e-46c2-473b-935b-8bdb86a1f0c7"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "almqd_alm_archived_auditlog_tasktrackers",
+                              "item/almqd_alm_ac_actionbydisplayname": "@items('Apply_to_each_-_AuditLog_TaskTracker')?['almqd_alm_actionbydisplayname']",
+                              "item/almqd_alm_ac_actionbyemail": "@items('Apply_to_each_-_AuditLog_TaskTracker')?['almqd_alm_actionbyemail']",
+                              "item/almqd_alm_ac_actionedon": "@items('Apply_to_each_-_AuditLog_TaskTracker')?['almqd_alm_actionedon']",
+                              "item/almqd_alm_ac_actiontaken": "@items('Apply_to_each_-_AuditLog_TaskTracker')?['almqd_alm_actiontaken']",
+                              "item/almqd_alm_ac_stage": "@items('Apply_to_each_-_AuditLog_TaskTracker')?['almqd_alm_stage']",
+                              "item/almqd_alm_ac_usercomments": "@items('Apply_to_each_-_AuditLog_TaskTracker')?['almqd_alm_usercomments']",
+                              "item/almqd_alm_arch_status": "@items('Apply_to_each_-_AuditLog_TaskTracker')?['almqd_alm_status']",
+                              "item/almqd_alm_taskid": "@outputs('Add_a_new_row')?['body/almqd_alm_archived_tasktrackerid']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Delete_a_row_1": {
+                          "runAfter": {
+                            "Add_a_new_row_1": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "DeleteRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "almqd_alm_auditlog_tasktrackers",
+                              "recordId": "@items('Apply_to_each_-_AuditLog_TaskTracker')?['almqd_alm_auditlog_tasktrackerid']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_rows_-_ALM_audit_logs": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "47917029-6367-461e-bd72-44fdbd55db01"
+                      },
+                      "type": "Foreach",
+                      "runtimeConfiguration": {
+                        "concurrency": {
+                          "repetitions": 50
+                        }
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Add_a_new_row": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b3e2a32e-2307-495a-a11f-6ef1b33263fd"
+                  },
+                  "type": "Scope"
+                },
+                "Scope__-_Files_Tracker": {
+                  "actions": {
+                    "List_rows_-_ALM_files_Tracker_": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "8e1e7a8b-f123-4926-be1f-7dfa04fc1fd6"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "almqd_alm_files_tasktrackers",
+                          "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasktrackerid']}' and almqd_alm_qaisdeleted eq false"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Apply_to_each_-_Files_Tracker": {
+                      "foreach": "@outputs('List_rows_-_ALM_files_Tracker_')?['body/value']",
+                      "actions": {
+                        "Add_a_new_row_-_archives_files_tracker": {
+                          "runAfter": {
+                            "Append_to_array_variable": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "19c2d47e-46c2-473b-935b-8bdb86a1f0c7"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "almqd_alm_archived_filestrackers",
+                              "item/almqd_alm_ac_blobpath": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_blobpath']",
+                              "item/almqd_alm_ac_filename": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filename']",
+                              "item/almqd_alm_ac_fileid": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_fileid']",
+                              "item/almqd_alm_ac_filepartition1": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition1']",
+                              "item/almqd_alm_ac_filepartition10": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition10']",
+                              "item/almqd_alm_ac_filepartition11": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition11']",
+                              "item/almqd_alm_ac_filepartition12": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition12']",
+                              "item/almqd_alm_ac_filepartition13": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition13']",
+                              "item/almqd_alm_ac_filepartition14": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition14']",
+                              "item/almqd_alm_ac_filepartition15": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition15']",
+                              "item/almqd_alm_ac_filepartition16": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition16']",
+                              "item/almqd_alm_ac_filepartition17": "17@{items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition17']}",
+                              "item/almqd_alm_ac_filepartition18": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition18']",
+                              "item/almqd_alm_ac_filepartition19": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition19']",
+                              "item/almqd_alm_ac_filepartition2": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition2']",
+                              "item/almqd_alm_ac_filepartition20": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition20']",
+                              "item/almqd_alm_ac_filepartition21": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition21']",
+                              "item/almqd_alm_ac_filepartition22": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition22']",
+                              "item/almqd_alm_ac_filepartition23": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition23']",
+                              "item/almqd_alm_ac_filepartition3": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition3']",
+                              "item/almqd_alm_ac_filepartition4": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition4']",
+                              "item/almqd_alm_ac_filepartition5": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition5']",
+                              "item/almqd_alm_ac_filepartition6": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition6']",
+                              "item/almqd_alm_ac_filepartition7": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition7']",
+                              "item/almqd_alm_ac_filepartition8": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition8']",
+                              "item/almqd_alm_ac_filepartition9": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filepartition9']",
+                              "item/almqd_alm_ac_filetype": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_filetype']",
+                              "item/almqd_alm_ac_issubmitted": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_issubmitted']",
+                              "item/almqd_alm_ac_keyfindingsid": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_keyfindingsid']",
+                              "item/almqd_alm_ac_logsheettemplatetype": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_logsheettemplatetype']",
+                              "item/almqd_alm_ac_originalguid": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_files_tasktrackerid']",
+                              "item/almqd_alm_custguid": "@outputs('Add_a_new_row')?['body/almqd_alm_custguid']",
+                              "item/almqd_alm_customerid": "@outputs('Add_a_new_row')?['body/almqd_alm_customerid']",
+                              "item/almqd_alm_drafttrackerid": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_drafttrackerid']",
+                              "item/almqd_alm_qaisbefore": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_qaisbefore']",
+                              "item/almqd_alm_qaisdeleted": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_qaisdeleted']",
+                              "item/almqd_alm_taskid": "@outputs('Add_a_new_row')?['body/almqd_alm_archived_tasktrackerid']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Delete_a_row_-_files_tracker": {
+                          "runAfter": {
+                            "Add_a_new_row_-_archives_files_tracker": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "DeleteRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "almqd_alm_files_tasktrackers",
+                              "recordId": "@items('Apply_to_each_-_Files_Tracker')?['almqd_alm_files_tasktrackerid']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Append_to_array_variable": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "42246f23-621f-4578-8f12-b8c9fd292ff7"
+                          },
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "BlobPaths",
+                            "value": "@if(\r\n    empty(items('Apply_to_each_-_Files_Tracker')?['almqd_alm_blobpath']),\r\n    '',\r\n    items('Apply_to_each_-_Files_Tracker')?['almqd_alm_blobpath']\r\n)"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_rows_-_ALM_files_Tracker_": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "47917029-6367-461e-bd72-44fdbd55db01"
+                      },
+                      "type": "Foreach",
+                      "runtimeConfiguration": {
+                        "concurrency": {
+                          "repetitions": 50
+                        }
+                      }
+                    },
+                    "List_rows_-_ALM_files_Tracker_-_deleted": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "8e1e7a8b-f123-4926-be1f-7dfa04fc1fd6"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "almqd_alm_files_tasktrackers",
+                          "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasktrackerid']}' and almqd_alm_qaisdeleted eq true"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Apply_to_each_-_Files_Tracker_-_deleted": {
+                      "foreach": "@outputs('List_rows_-_ALM_files_Tracker_-_deleted')?['body/value']",
+                      "actions": {
+                        "Delete_a_row_-_files_tracker_-_deleted": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "DeleteRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "almqd_alm_files_tasktrackers",
+                              "recordId": "@item()?['almqd_alm_files_tasktrackerid']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "List_rows_-_ALM_files_Tracker_-_deleted": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "93d8c35b-f13b-4d90-852e-da060ff7e6b8"
+                      },
+                      "type": "Foreach"
+                    },
+                    "For_each": {
+                      "foreach": "@outputs('List_rows_-_ALM_files_Tracker_-_deleted')?['body/value']",
+                      "actions": {
+                        "Condition": {
+                          "actions": {
+                            "Delete_blob_(V2)": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "9fd6c4bd-3148-434b-b1b5-c629b1792e04"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_azureblob",
+                                  "operationId": "DeleteFile_V2",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_azureblob"
+                                },
+                                "parameters": {
+                                  "dataset": "AccountNameFromSettings",
+                                  "id": "@items('For_each')?['almqd_alm_blobpath']"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          },
+                          "runAfter": {},
+                          "expression": {
+                            "and": [
+                              {
+                                "not": {
+                                  "contains": [
+                                    "@variables('BlobPaths')",
+                                    "@items('For_each')?['almqd_alm_blobpath']"
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "90d83032-ea36-4db3-b57f-5e9368b5e1e8"
+                          },
+                          "type": "If"
+                        }
+                      },
+                      "runAfter": {
+                        "Apply_to_each_-_Files_Tracker": [
+                          "Succeeded"
+                        ],
+                        "Apply_to_each_-_Files_Tracker_-_deleted": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "b662a375-cd87-4695-8876-9e8a49348e08"
+                      },
+                      "type": "Foreach"
+                    }
+                  },
+                  "runAfter": {
+                    "Add_a_new_row": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "b3e2a32e-2307-495a-a11f-6ef1b33263fd"
+                  },
+                  "type": "Scope"
+                },
+                "Delete_a_row__-_task_tracker": {
+                  "runAfter": {
+                    "Scope__-_AuditLog_TaskTracker": [
+                      "Succeeded"
+                    ],
+                    "Scope__-_Files_Tracker": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "DeleteRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "almqd_alm_tasktrackers",
+                      "recordId": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasktrackerid']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "List_rows_-draft_task_tracker": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "c6b9549c-eb20-4468-9224-9d1348e08db7"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "almqd_alm_drafts_tasktrakers",
+                      "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasktrackerid']}' and almqd_alm_isdeleted eq false and almqd_alm_actionbyemail eq '@{items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_initiatedbyemail']}'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "List_rows_-draft_task_tracker_for_deletion": {
+                  "runAfter": {
+                    "Scope__-_Files_Tracker": [
+                      "Succeeded"
+                    ],
+                    "Scope__-_AuditLog_TaskTracker": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c6b9549c-eb20-4468-9224-9d1348e08db7"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "almqd_alm_drafts_tasktrakers",
+                      "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasktrackerid']}'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "For_each_-_draft_task_tracker_for_deletion": {
+                  "foreach": "@outputs('List_rows_-draft_task_tracker_for_deletion')?['body/value']",
+                  "actions": {
+                    "Delete_a_row__-_task_draft_tracker_": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps_1",
+                          "operationId": "DeleteRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "almqd_alm_drafts_tasktrakers",
+                          "recordId": "@item()?['almqd_alm_drafts_tasktrakerid']"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "List_rows_-draft_task_tracker_for_deletion": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "1343bc24-28ef-4326-b641-376ae582a856"
+                  },
+                  "type": "Foreach"
+                },
+                "Add_a_new_row": {
+                  "runAfter": {
+                    "List_rows_-draft_task_tracker": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "19c2d47e-46c2-473b-935b-8bdb86a1f0c7"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps_1",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "almqd_alm_archived_tasktrackers",
+                      "item/almqd_alm_ac_tasktitle": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasktitle']",
+                      "item/almqd_alm_ac_actionformrequired": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_actionformrequired']",
+                      "item/almqd_alm_ac_appname": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_appname']",
+                      "item/almqd_alm_ac_assignedteam": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_assignedteam']",
+                      "item/almqd_alm_ac_assigneduser": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_assigneduser']",
+                      "item/almqd_alm_ac_displaystatus": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_displaystatus']",
+                      "item/almqd_alm_ac_eventdecription": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_eventdecription']",
+                      "item/almqd_alm_ac_hierarchyid": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_hierarchyid']",
+                      "item/almqd_alm_ac_hierarchypath": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_hierarchypath']",
+                      "item/almqd_alm_ac_hssqa_id": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_hssqa_id']",
+                      "item/almqd_alm_ac_initiatedbyemail": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_initiatedbyemail']",
+                      "item/almqd_alm_ac_initiationcheck": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_initiationcheck']",
+                      "item/almqd_alm_ac_isexpired": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_isexpired']",
+                      "item/almqd_alm_ac_isflowrunning": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_isflowrunning']",
+                      "item/almqd_alm_ac_isnotified": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_isnotified']",
+                      "item/almqd_alm_ac_isrunflow": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_isrunflow']",
+                      "item/almqd_alm_ac_logsheetfieldinput": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheetfieldinput']",
+                      "item/almqd_alm_ac_logsheetfooterinput": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheetfooterinput']",
+                      "item/almqd_alm_ac_logsheetheaderinput": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheetheaderinput']",
+                      "item/almqd_alm_ac_logsheetmasterreference": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheetmasterreference']",
+                      "item/almqd_alm_ac_logsheetpageinput": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheetpageinput']",
+                      "item/almqd_alm_ac_logsheetrevisionnumber": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheetrevisionnumber']",
+                      "item/almqd_alm_ac_logsheetsectioninput": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheetsectioninput']",
+                      "item/almqd_alm_ac_logsheettemplateinput": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheettemplateinput']",
+                      "item/almqd_alm_ac_logsheettemplatetype": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheettemplatetype']",
+                      "item/almqd_alm_ac_originalguid": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasktrackerid']",
+                      "item/almqd_alm_ac_overdue": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_overdue']",
+                      "item/almqd_alm_ac_previnitiator": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_previnitiator']",
+                      "item/almqd_alm_ac_previous_assignedteam": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_previous_assignedteam']",
+                      "item/almqd_alm_ac_previous_assigneduser": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_assigneduser']",
+                      "item/almqd_alm_ac_qa_inspector": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qa_inspector']",
+                      "item/almqd_alm_ac_qaarea": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qaarea']",
+                      "item/almqd_alm_ac_qaasmbsm": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qaasmbsm']",
+                      "item/almqd_alm_ac_qabywhen": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qabywhen']",
+                      "item/almqd_alm_ac_qabywhom": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qabywhom']",
+                      "item/almqd_alm_ac_qadate": "@if(\n    or(\n        empty(items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qadate']),\n        less(\n            length(items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qadate']),\n            10\n        )\n    ),\n    null,\n    formatDateTime(\n        concat(\n            substring(items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qadate'],6,4),\n            '-',\n            substring(items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qadate'],3,2),\n            '-',\n            substring(items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qadate'],0,2)\n        ),\n        'yyyy-MM-dd'\n    )\n)",
+                      "item/almqd_alm_ac_qadepot": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qadepot']",
+                      "item/almqd_alm_ac_qafindingactiontakenon": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_qafindingactiontakenon']",
+                      "item/almqd_alm_ac_qafindingdetailsofaction": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_qafindingdetailsofaction']\r\n",
+                      "item/almqd_alm_ac_qafindingremarks": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qafindingremarks']",
+                      "item/almqd_alm_ac_qafindingverifier": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qafindingverifier']",
+                      "item/almqd_alm_ac_qagsm": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qagsm']",
+                      "item/almqd_alm_ac_qaispresent": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qaispresent']",
+                      "item/almqd_alm_ac_qakeyfindings": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qakeyfindings']",
+                      "item/almqd_alm_ac_qakeyfindings_guid": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qakeyfindings_guid']",
+                      "item/almqd_alm_ac_qaparentguid": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qaparentguid']",
+                      "item/almqd_alm_ac_qaregion": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qaregion']",
+                      "item/almqd_alm_ac_qasupervisor": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_qasupervisor']",
+                      "item/almqd_alm_ac_scheduleid": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_scheduleid']",
+                      "item/almqd_alm_ac_stage": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_stage']",
+                      "item/almqd_alm_ac_supervisoremail": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_supervisoremail']",
+                      "item/almqd_alm_ac_supervisorteam": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_supervisorteam']",
+                      "item/almqd_alm_ac_supervisorverificationrequired": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_supervisorverificationrequired']",
+                      "item/almqd_alm_ac_taskcompletedon": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_taskcompletedon']",
+                      "item/almqd_alm_ac_taskdate": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_taskdate']",
+                      "item/almqd_alm_ac_taskduedate": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_taskduedate']",
+                      "item/almqd_alm_ac_taskid": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_taskid']",
+                      "item/almqd_alm_ac_taskmodifiedon": "@items('Apply_to_each_-_ALM_TaskTrackers')?['modifiedon']",
+                      "item/almqd_alm_ac_tasknotifydate": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasknotifydate']",
+                      "item/almqd_alm_ac_tasknotifyteam": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasknotifyteam']",
+                      "item/almqd_alm_ac_tasknotifyusers": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasknotifyusers']",
+                      "item/almqd_alm_ac_taskstatus": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_taskstatus']",
+                      "item/almqd_alm_ac_tasktype": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_tasktype']",
+                      "item/almqd_alm_ac_type": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_type']",
+                      "item/almqd_alm_customerid": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_customerid']",
+                      "item/almqd_alm_logsheetdatapartition1": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition1']",
+                      "item/almqd_alm_logsheetdatapartition10": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition10']",
+                      "item/almqd_alm_logsheetdatapartition2": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition2']",
+                      "item/almqd_alm_logsheetdatapartition3": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition3']",
+                      "item/almqd_alm_logsheetdatapartition4": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition4']",
+                      "item/almqd_alm_logsheetdatapartition5": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition5']",
+                      "item/almqd_alm_logsheetdatapartition6": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition6']",
+                      "item/almqd_alm_logsheetdatapartition7": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition7']",
+                      "item/almqd_alm_logsheetdatapartition8": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition8']",
+                      "item/almqd_alm_logsheetdatapartition9": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetdatapartition9']",
+                      "item/almqd_alm_logsheeteffectivedate": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheeteffectivedate']",
+                      "item/almqd_alm_logsheetfooterdata": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetfooterdata']",
+                      "item/almqd_alm_logsheetheaderdata": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_logsheetheaderdata']",
+                      "item/almqd_alm_logsheetid": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_logsheetid']",
+                      "item/almqd_alm_originaldrafttaskid": "@first(outputs('List_rows_-draft_task_tracker')?['body/value'])?['almqd_alm_drafts_tasktrakerid']\r\n",
+                      "item/almqd_alm_usermanualid": "@items('Apply_to_each_-_ALM_TaskTrackers')?['almqd_alm_usermanualid']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {
+                "List_rows_-_ALM_TaskTrackers": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "47917029-6367-461e-bd72-44fdbd55db01"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b3e2a32e-2307-495a-a11f-6ef1b33263fd"
+          },
+          "type": "Scope"
+        },
+        "Initialize_variable": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "b4839f4f-ef1c-4297-baff-acedbbe67099"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "BlobPaths",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Scope_-_task_tracker-af": {
+          "actions": {
+            "List_rows_-_ALM_TaskTrackers_1": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "8e1e7a8b-f123-4926-be1f-7dfa04fc1fd6"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps_1",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "almqd_alm_tasktrackers",
+                  "$filter": "almqd_alm_taskstatus eq 'Completed' and almqd_alm_taskcompletedon lt @{formatDateTime(addDays(utcNow(),-7),'yyyy-MM-ddTHH:mm:ssZ')} and  almqd_alm_tasktitle eq 'Action Form'"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Apply_to_each_-_ALM_TaskTrackers-af": {
+              "foreach": "@outputs('List_rows_-_ALM_TaskTrackers_1')?['body/value']",
+              "actions": {
+                "Condition_2_1": {
+                  "actions": {
+                    "Scope": {
+                      "actions": {
+                        "List_rows_-draft_task_tracker_1": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "c6b9549c-eb20-4468-9224-9d1348e08db7"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "ListRecords",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "almqd_alm_drafts_tasktrakers",
+                              "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasktrackerid']}' and almqd_alm_isdeleted eq false and almqd_alm_actionbyemail eq '@{items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_initiatedbyemail']}'"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Add_a_new_row_3": {
+                          "runAfter": {
+                            "List_rows_-draft_task_tracker_1": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "19c2d47e-46c2-473b-935b-8bdb86a1f0c7"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "CreateRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "almqd_alm_archived_tasktrackers",
+                              "item/almqd_alm_ac_tasktitle": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasktitle']",
+                              "item/almqd_alm_ac_actionformrequired": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_actionformrequired']",
+                              "item/almqd_alm_ac_appname": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_appname']",
+                              "item/almqd_alm_ac_assignedteam": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_assignedteam']",
+                              "item/almqd_alm_ac_assigneduser": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_assigneduser']",
+                              "item/almqd_alm_ac_displaystatus": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_displaystatus']",
+                              "item/almqd_alm_ac_eventdecription": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_eventdecription']",
+                              "item/almqd_alm_ac_hierarchyid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_hierarchyid']",
+                              "item/almqd_alm_ac_hierarchypath": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_hierarchypath']",
+                              "item/almqd_alm_ac_hssqa_id": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_hssqa_id']",
+                              "item/almqd_alm_ac_initiatedbyemail": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_initiatedbyemail']",
+                              "item/almqd_alm_ac_initiationcheck": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_initiationcheck']",
+                              "item/almqd_alm_ac_isexpired": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_isexpired']",
+                              "item/almqd_alm_ac_isflowrunning": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_isflowrunning']",
+                              "item/almqd_alm_ac_isnotified": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_isnotified']",
+                              "item/almqd_alm_ac_isrunflow": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_isrunflow']",
+                              "item/almqd_alm_ac_logsheetfieldinput": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheetfieldinput']",
+                              "item/almqd_alm_ac_logsheetfooterinput": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheetfooterinput']",
+                              "item/almqd_alm_ac_logsheetheaderinput": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheetheaderinput']",
+                              "item/almqd_alm_ac_logsheetmasterreference": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheetmasterreference']",
+                              "item/almqd_alm_ac_logsheetpageinput": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheetpageinput']",
+                              "item/almqd_alm_ac_logsheetrevisionnumber": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheetrevisionnumber']",
+                              "item/almqd_alm_ac_logsheetsectioninput": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheetsectioninput']",
+                              "item/almqd_alm_ac_logsheettemplateinput": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheettemplateinput']",
+                              "item/almqd_alm_ac_logsheettemplatetype": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheettemplatetype']",
+                              "item/almqd_alm_ac_originalguid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasktrackerid']",
+                              "item/almqd_alm_ac_overdue": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_overdue']",
+                              "item/almqd_alm_ac_previnitiator": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_previnitiator']",
+                              "item/almqd_alm_ac_previous_assignedteam": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_previous_assignedteam']",
+                              "item/almqd_alm_ac_previous_assigneduser": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_assigneduser']",
+                              "item/almqd_alm_ac_qa_inspector": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qa_inspector']",
+                              "item/almqd_alm_ac_qaarea": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qaarea']",
+                              "item/almqd_alm_ac_qaasmbsm": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qaasmbsm']",
+                              "item/almqd_alm_ac_qabywhen": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qabywhen']",
+                              "item/almqd_alm_ac_qabywhom": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qabywhom']",
+                              "item/almqd_alm_ac_qadate": "@if(\r\n     empty(items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qadate']),\r\n    null,\r\n    formatDateTime(\r\n        concat(\r\n            substring(items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qadate'],6,4), '-',\r\n            substring(items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qadate'],3,2), '-',\r\n            substring(items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qadate'],0,2)\r\n        ),\r\n        'yyyy-MM-dd'\r\n    )\r\n)",
+                              "item/almqd_alm_ac_qadepot": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qadepot']",
+                              "item/almqd_alm_ac_qafindingactiontakenon": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_qafindingactiontakenon']",
+                              "item/almqd_alm_ac_qafindingdetailsofaction": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_qafindingdetailsofaction']\r\n",
+                              "item/almqd_alm_ac_qafindingremarks": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qafindingremarks']",
+                              "item/almqd_alm_ac_qafindingverifier": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qafindingverifier']",
+                              "item/almqd_alm_ac_qagsm": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qagsm']",
+                              "item/almqd_alm_ac_qaispresent": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qaispresent']",
+                              "item/almqd_alm_ac_qakeyfindings": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qakeyfindings']",
+                              "item/almqd_alm_ac_qakeyfindings_guid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qakeyfindings_guid']",
+                              "item/almqd_alm_ac_qaparentguid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qaparentguid']",
+                              "item/almqd_alm_ac_qaregion": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qaregion']",
+                              "item/almqd_alm_ac_qasupervisor": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_qasupervisor']",
+                              "item/almqd_alm_ac_scheduleid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_scheduleid']",
+                              "item/almqd_alm_ac_stage": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_stage']",
+                              "item/almqd_alm_ac_supervisoremail": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_supervisoremail']",
+                              "item/almqd_alm_ac_supervisorteam": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_supervisorteam']",
+                              "item/almqd_alm_ac_supervisorverificationrequired": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_supervisorverificationrequired']",
+                              "item/almqd_alm_ac_taskcompletedon": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_taskcompletedon']",
+                              "item/almqd_alm_ac_taskdate": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_taskdate']",
+                              "item/almqd_alm_ac_taskduedate": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_taskduedate']",
+                              "item/almqd_alm_ac_taskid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_taskid']",
+                              "item/almqd_alm_ac_taskmodifiedon": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['modifiedon']",
+                              "item/almqd_alm_ac_tasknotifydate": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasknotifydate']",
+                              "item/almqd_alm_ac_tasknotifyteam": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasknotifyteam']",
+                              "item/almqd_alm_ac_tasknotifyusers": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasknotifyusers']",
+                              "item/almqd_alm_ac_taskstatus": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_taskstatus']",
+                              "item/almqd_alm_ac_tasktype": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasktype']",
+                              "item/almqd_alm_ac_type": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_type']",
+                              "item/almqd_alm_custguid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_custguid']",
+                              "item/almqd_alm_customerid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_customerid']",
+                              "item/almqd_alm_logsheetdatapartition1": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition1']",
+                              "item/almqd_alm_logsheetdatapartition10": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition10']",
+                              "item/almqd_alm_logsheetdatapartition2": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition2']",
+                              "item/almqd_alm_logsheetdatapartition3": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition3']",
+                              "item/almqd_alm_logsheetdatapartition4": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition4']",
+                              "item/almqd_alm_logsheetdatapartition5": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition5']",
+                              "item/almqd_alm_logsheetdatapartition6": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition6']",
+                              "item/almqd_alm_logsheetdatapartition7": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition7']",
+                              "item/almqd_alm_logsheetdatapartition8": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition8']",
+                              "item/almqd_alm_logsheetdatapartition9": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetdatapartition9']",
+                              "item/almqd_alm_logsheeteffectivedate": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheeteffectivedate']",
+                              "item/almqd_alm_logsheetfooterdata": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetfooterdata']",
+                              "item/almqd_alm_logsheetheaderdata": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_logsheetheaderdata']",
+                              "item/almqd_alm_logsheetid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_logsheetid']",
+                              "item/almqd_alm_originaldrafttaskid": "@first(outputs('List_rows_-draft_task_tracker_1')?['body/value'])?['almqd_alm_drafts_tasktrakerid']\r\n",
+                              "item/almqd_alm_usermanualid": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_usermanualid']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Scope__-_AuditLog_TaskTracker_1": {
+                          "actions": {
+                            "List_rows_-_ALM_audit_logs_1": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "8e1e7a8b-f123-4926-be1f-7dfa04fc1fd6"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps_1",
+                                  "operationId": "ListRecords",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                },
+                                "parameters": {
+                                  "entityName": "almqd_alm_auditlog_tasktrackers",
+                                  "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasktrackerid']}'"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            },
+                            "Apply_to_each_-_AuditLog_TaskTracker-AF": {
+                              "foreach": "@outputs('List_rows_-_ALM_audit_logs_1')?['body/value']",
+                              "actions": {
+                                "Add_a_new_row_2": {
+                                  "runAfter": {},
+                                  "metadata": {
+                                    "operationMetadataId": "19c2d47e-46c2-473b-935b-8bdb86a1f0c7"
+                                  },
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "connectionName": "shared_commondataserviceforapps_1",
+                                      "operationId": "CreateRecord",
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                    },
+                                    "parameters": {
+                                      "entityName": "almqd_alm_archived_auditlog_tasktrackers",
+                                      "item/almqd_alm_ac_actionbydisplayname": "@items('Apply_to_each_-_AuditLog_TaskTracker-AF')?['almqd_alm_actionbydisplayname']",
+                                      "item/almqd_alm_ac_actionbyemail": "@items('Apply_to_each_-_AuditLog_TaskTracker-AF')?['almqd_alm_actionbyemail']",
+                                      "item/almqd_alm_ac_actionedon": "@items('Apply_to_each_-_AuditLog_TaskTracker-AF')?['almqd_alm_actionedon']",
+                                      "item/almqd_alm_ac_actiontaken": "@items('Apply_to_each_-_AuditLog_TaskTracker-AF')?['almqd_alm_actiontaken']",
+                                      "item/almqd_alm_ac_stage": "@items('Apply_to_each_-_AuditLog_TaskTracker-AF')?['almqd_alm_stage']",
+                                      "item/almqd_alm_ac_usercomments": "@items('Apply_to_each_-_AuditLog_TaskTracker-AF')?['almqd_alm_usercomments']",
+                                      "item/almqd_alm_arch_status": "@items('Apply_to_each_-_AuditLog_TaskTracker-AF')?['almqd_alm_status']",
+                                      "item/almqd_alm_taskid": "@outputs('Add_a_new_row_3')?['body/almqd_alm_archived_tasktrackerid']"
+                                    },
+                                    "authentication": "@parameters('$authentication')"
+                                  }
+                                },
+                                "Delete_a_row_2": {
+                                  "runAfter": {
+                                    "Add_a_new_row_2": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                                  },
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "connectionName": "shared_commondataserviceforapps_1",
+                                      "operationId": "DeleteRecord",
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                    },
+                                    "parameters": {
+                                      "entityName": "almqd_alm_auditlog_tasktrackers",
+                                      "recordId": "@items('Apply_to_each_-_AuditLog_TaskTracker-AF')?['almqd_alm_auditlog_tasktrackerid']"
+                                    },
+                                    "authentication": "@parameters('$authentication')"
+                                  }
+                                }
+                              },
+                              "runAfter": {
+                                "List_rows_-_ALM_audit_logs_1": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "47917029-6367-461e-bd72-44fdbd55db01"
+                              },
+                              "type": "Foreach",
+                              "runtimeConfiguration": {
+                                "concurrency": {
+                                  "repetitions": 50
+                                }
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "Add_a_new_row_3": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "b3e2a32e-2307-495a-a11f-6ef1b33263fd"
+                          },
+                          "type": "Scope"
+                        },
+                        "Scope__-_Files_Tracker_1": {
+                          "actions": {
+                            "List_rows_-_ALM_files_Tracker__1": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "8e1e7a8b-f123-4926-be1f-7dfa04fc1fd6"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps_1",
+                                  "operationId": "ListRecords",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                },
+                                "parameters": {
+                                  "entityName": "almqd_alm_files_tasktrackers",
+                                  "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasktrackerid']}' and almqd_alm_qaisdeleted eq false"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            },
+                            "Apply_to_each_-_Files_Tracker-af": {
+                              "foreach": "@outputs('List_rows_-_ALM_files_Tracker__1')?['body/value']",
+                              "actions": {
+                                "Add_a_new_row_-_archives_files_tracker_1": {
+                                  "runAfter": {
+                                    "Append_to_array_variable_1": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "19c2d47e-46c2-473b-935b-8bdb86a1f0c7"
+                                  },
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "connectionName": "shared_commondataserviceforapps_1",
+                                      "operationId": "CreateRecord",
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                    },
+                                    "parameters": {
+                                      "entityName": "almqd_alm_archived_filestrackers",
+                                      "item/almqd_alm_ac_blobpath": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_blobpath']",
+                                      "item/almqd_alm_ac_filename": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filename']",
+                                      "item/almqd_alm_ac_fileid": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_fileid']",
+                                      "item/almqd_alm_ac_filepartition1": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition1']",
+                                      "item/almqd_alm_ac_filepartition10": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition10']",
+                                      "item/almqd_alm_ac_filepartition11": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition11']",
+                                      "item/almqd_alm_ac_filepartition12": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition12']",
+                                      "item/almqd_alm_ac_filepartition13": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition13']",
+                                      "item/almqd_alm_ac_filepartition14": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition14']",
+                                      "item/almqd_alm_ac_filepartition15": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition15']",
+                                      "item/almqd_alm_ac_filepartition16": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition16']",
+                                      "item/almqd_alm_ac_filepartition17": "17@{items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition17']}",
+                                      "item/almqd_alm_ac_filepartition18": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition18']",
+                                      "item/almqd_alm_ac_filepartition19": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition19']",
+                                      "item/almqd_alm_ac_filepartition2": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition2']",
+                                      "item/almqd_alm_ac_filepartition20": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition20']",
+                                      "item/almqd_alm_ac_filepartition21": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition21']",
+                                      "item/almqd_alm_ac_filepartition22": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition22']",
+                                      "item/almqd_alm_ac_filepartition23": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition23']",
+                                      "item/almqd_alm_ac_filepartition3": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition3']",
+                                      "item/almqd_alm_ac_filepartition4": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition4']",
+                                      "item/almqd_alm_ac_filepartition5": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition5']",
+                                      "item/almqd_alm_ac_filepartition6": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition6']",
+                                      "item/almqd_alm_ac_filepartition7": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition7']",
+                                      "item/almqd_alm_ac_filepartition8": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition8']",
+                                      "item/almqd_alm_ac_filepartition9": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filepartition9']",
+                                      "item/almqd_alm_ac_filetype": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_filetype']",
+                                      "item/almqd_alm_ac_issubmitted": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_issubmitted']",
+                                      "item/almqd_alm_ac_keyfindingsid": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_keyfindingsid']",
+                                      "item/almqd_alm_ac_logsheettemplatetype": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_logsheettemplatetype']",
+                                      "item/almqd_alm_ac_originalguid": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_files_tasktrackerid']",
+                                      "item/almqd_alm_custguid": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_custguid']",
+                                      "item/almqd_alm_customerid": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_customerid']",
+                                      "item/almqd_alm_drafttrackerid": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_drafttrackerid']",
+                                      "item/almqd_alm_qaisbefore": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_qaisbefore']",
+                                      "item/almqd_alm_qaisdeleted": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_qaisdeleted']",
+                                      "item/almqd_alm_taskid": "@outputs('Add_a_new_row_3')?['body/almqd_alm_archived_tasktrackerid']"
+                                    },
+                                    "authentication": "@parameters('$authentication')"
+                                  }
+                                },
+                                "Delete_a_row_-_files_tracker_1": {
+                                  "runAfter": {
+                                    "Add_a_new_row_-_archives_files_tracker_1": [
+                                      "Succeeded"
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                                  },
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "connectionName": "shared_commondataserviceforapps_1",
+                                      "operationId": "DeleteRecord",
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                    },
+                                    "parameters": {
+                                      "entityName": "almqd_alm_files_tasktrackers",
+                                      "recordId": "@items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_files_tasktrackerid']"
+                                    },
+                                    "authentication": "@parameters('$authentication')"
+                                  }
+                                },
+                                "Append_to_array_variable_1": {
+                                  "runAfter": {},
+                                  "metadata": {
+                                    "operationMetadataId": "42246f23-621f-4578-8f12-b8c9fd292ff7"
+                                  },
+                                  "type": "AppendToArrayVariable",
+                                  "inputs": {
+                                    "name": "BlobPaths",
+                                    "value": "@if(\r\n    empty(items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_blobpath']),\r\n    '',\r\n    items('Apply_to_each_-_Files_Tracker-af')?['almqd_alm_blobpath']\r\n)"
+                                  }
+                                }
+                              },
+                              "runAfter": {
+                                "List_rows_-_ALM_files_Tracker__1": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "47917029-6367-461e-bd72-44fdbd55db01"
+                              },
+                              "type": "Foreach",
+                              "runtimeConfiguration": {
+                                "concurrency": {
+                                  "repetitions": 50
+                                }
+                              }
+                            },
+                            "List_rows_-_ALM_files_Tracker_-_deleted_1": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "8e1e7a8b-f123-4926-be1f-7dfa04fc1fd6"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps_1",
+                                  "operationId": "ListRecords",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                },
+                                "parameters": {
+                                  "entityName": "almqd_alm_files_tasktrackers",
+                                  "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasktrackerid']}' and almqd_alm_qaisdeleted eq true"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            },
+                            "Apply_to_each_-_Files_Tracker_-_deleted-af": {
+                              "foreach": "@outputs('List_rows_-_ALM_files_Tracker_-_deleted_1')?['body/value']",
+                              "actions": {
+                                "Delete_a_row_-_files_tracker_-_deleted_1": {
+                                  "runAfter": {},
+                                  "metadata": {
+                                    "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                                  },
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "connectionName": "shared_commondataserviceforapps_1",
+                                      "operationId": "DeleteRecord",
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                    },
+                                    "parameters": {
+                                      "entityName": "almqd_alm_files_tasktrackers",
+                                      "recordId": "@item()?['almqd_alm_files_tasktrackerid']"
+                                    },
+                                    "authentication": "@parameters('$authentication')"
+                                  }
+                                }
+                              },
+                              "runAfter": {
+                                "List_rows_-_ALM_files_Tracker_-_deleted_1": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "93d8c35b-f13b-4d90-852e-da060ff7e6b8"
+                              },
+                              "type": "Foreach"
+                            },
+                            "For_each_7": {
+                              "foreach": "@outputs('List_rows_-_ALM_files_Tracker_-_deleted_1')?['body/value']",
+                              "actions": {
+                                "Condition_1": {
+                                  "actions": {
+                                    "Delete_blob_(V2)_1": {
+                                      "runAfter": {},
+                                      "metadata": {
+                                        "operationMetadataId": "9fd6c4bd-3148-434b-b1b5-c629b1792e04"
+                                      },
+                                      "type": "OpenApiConnection",
+                                      "inputs": {
+                                        "host": {
+                                          "connectionName": "shared_azureblob",
+                                          "operationId": "DeleteFile_V2",
+                                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_azureblob"
+                                        },
+                                        "parameters": {
+                                          "dataset": "AccountNameFromSettings",
+                                          "id": "@items('For_each_7')?['almqd_alm_blobpath']"
+                                        },
+                                        "authentication": "@parameters('$authentication')"
+                                      }
+                                    }
+                                  },
+                                  "runAfter": {},
+                                  "expression": {
+                                    "and": [
+                                      {
+                                        "not": {
+                                          "contains": [
+                                            "@variables('BlobPaths')",
+                                            "@items('For_each_7')?['almqd_alm_blobpath']"
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "metadata": {
+                                    "operationMetadataId": "90d83032-ea36-4db3-b57f-5e9368b5e1e8"
+                                  },
+                                  "type": "If"
+                                }
+                              },
+                              "runAfter": {
+                                "Apply_to_each_-_Files_Tracker-af": [
+                                  "Succeeded"
+                                ],
+                                "Apply_to_each_-_Files_Tracker_-_deleted-af": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "b662a375-cd87-4695-8876-9e8a49348e08"
+                              },
+                              "type": "Foreach"
+                            }
+                          },
+                          "runAfter": {
+                            "Add_a_new_row_3": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "b3e2a32e-2307-495a-a11f-6ef1b33263fd"
+                          },
+                          "type": "Scope"
+                        },
+                        "Delete_a_row__-_task_tracker_1": {
+                          "runAfter": {
+                            "Scope__-_Files_Tracker_1": [
+                              "Succeeded"
+                            ],
+                            "Scope__-_AuditLog_TaskTracker_1": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "DeleteRecord",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "almqd_alm_tasktrackers",
+                              "recordId": "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasktrackerid']"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "List_rows_-draft_task_tracker_for_deletion_1": {
+                          "runAfter": {
+                            "Scope__-_AuditLog_TaskTracker_1": [
+                              "Succeeded"
+                            ],
+                            "Scope__-_Files_Tracker_1": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "c6b9549c-eb20-4468-9224-9d1348e08db7"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "connectionName": "shared_commondataserviceforapps_1",
+                              "operationId": "ListRecords",
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                            },
+                            "parameters": {
+                              "entityName": "almqd_alm_drafts_tasktrakers",
+                              "$filter": "almqd_alm_taskid eq '@{items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_tasktrackerid']}'"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "For_each_-_draft_task_tracker_for_deletion-af": {
+                          "foreach": "@outputs('List_rows_-draft_task_tracker_for_deletion_1')?['body/value']",
+                          "actions": {
+                            "Delete_a_row__-_task_draft_tracker__1": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "93d5fa97-5d4d-41ab-8cd1-2961609dc465"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connectionName": "shared_commondataserviceforapps_1",
+                                  "operationId": "DeleteRecord",
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                                },
+                                "parameters": {
+                                  "entityName": "almqd_alm_drafts_tasktrakers",
+                                  "recordId": "@item()?['almqd_alm_drafts_tasktrakerid']"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "List_rows_-draft_task_tracker_for_deletion_1": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "1343bc24-28ef-4326-b641-376ae582a856"
+                          },
+                          "type": "Foreach"
+                        }
+                      },
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "5256e080-15a5-4a62-af2b-65813332b9f3"
+                      },
+                      "type": "Scope"
+                    }
+                  },
+                  "runAfter": {},
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@items('Apply_to_each_-_ALM_TaskTrackers-af')?['almqd_alm_taskstatus']",
+                          "Completed"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "e2350dca-4338-4b3a-9931-9d18e37bff77"
+                  },
+                  "type": "If"
+                }
+              },
+              "runAfter": {
+                "List_rows_-_ALM_TaskTrackers_1": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "47917029-6367-461e-bd72-44fdbd55db01"
+              },
+              "type": "Foreach"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "b3e2a32e-2307-495a-a11f-6ef1b33263fd"
+          },
+          "type": "Scope"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

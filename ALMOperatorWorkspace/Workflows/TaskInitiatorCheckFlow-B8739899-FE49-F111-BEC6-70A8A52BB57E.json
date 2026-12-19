@@ -1,0 +1,182 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_MSDataverse_ConRef"
+        },
+        "runtimeSource": "embedded",
+        "impersonation": {
+          "source": "invoker"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "description": "Please enter your input",
+                  "title": "TaskGUID",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "73c39212-748b-4ed7-8ea2-418a60d8b81e"
+          }
+        }
+      },
+      "actions": {
+        "Get_a_row_by_ID_-_get_task_record": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_tasktrackers",
+              "recordId": "@triggerBody()?['text']"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {
+            "Delay": [
+              "SUCCEEDED"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "bb97879f-9428-44b2-ba3c-63f46dcafecf"
+          }
+        },
+        "Respond_to_a_Power_App_or_flow": {
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "initiator": {
+                  "title": "Initiator",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "initiationcheck": {
+                  "title": "InitiationCheck",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              },
+              "additionalProperties": {}
+            },
+            "statusCode": 200,
+            "body": {
+              "initiator": "@{coalesce(\r\n  outputs('Get_a_row_by_ID_-_get_task_record')?['body/almqd_alm_initiatedbyemail'],\r\n  ''\r\n)}",
+              "initiationcheck": "@{outputs('Get_a_row_by_ID_-_get_task_record')?['body/almqd_alm_initiationcheck']}"
+            }
+          },
+          "runAfter": {
+            "Get_a_row_by_ID_-_get_task_record": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a7032bf3-82bb-4d45-a056-8e4541ad3bb9"
+          }
+        },
+        "List_rows_-_get_Task_start_check_delay": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_appidconfigurations",
+              "$filter": "almqd_alm_apptitle eq 'Task start check delay'"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {
+            "Initialize_variable_-Delay": [
+              "SUCCEEDED"
+            ]
+          }
+        },
+        "Initialize_variable_-Delay": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "VarDelay",
+                "type": "integer"
+              }
+            ]
+          },
+          "runAfter": {}
+        },
+        "For_each": {
+          "type": "foreach",
+          "foreach": "@outputs('List_rows_-_get_Task_start_check_delay')?['body/value']",
+          "actions": {
+            "Set_variable_-_Delay": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "VarDelay",
+                "value": "@int(item()?['almqd_alm_appid'])"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_get_Task_start_check_delay": [
+              "SUCCEEDED"
+            ]
+          }
+        },
+        "Delay": {
+          "type": "Wait",
+          "inputs": {
+            "interval": {
+              "count": "@variables('VarDelay')",
+              "unit": "Second"
+            }
+          },
+          "runAfter": {
+            "For_each": [
+              "SUCCEEDED"
+            ]
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

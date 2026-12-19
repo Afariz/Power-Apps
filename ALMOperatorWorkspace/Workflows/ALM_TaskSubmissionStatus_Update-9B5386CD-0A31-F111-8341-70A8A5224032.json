@@ -1,0 +1,582 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_MSDataverse_ConRef"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_office365users": {
+        "api": {
+          "name": "shared_office365users"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_Office365Users"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added,_modified_or_deleted": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 3,
+              "subscriptionRequest/entityname": "almqd_alm_drafts_tasktraker",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "almqd_alm_issubmitted",
+              "subscriptionRequest/filterexpression": "almqd_alm_issubmitted eq true"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "1385491f-c4a5-45cf-8066-8f8f3332daf4"
+          }
+        }
+      },
+      "actions": {
+        "Get_a_row_by_ID_-_Get_Task_Tracker_record": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_tasktrackers",
+              "recordId": "@triggerOutputs()?['body/almqd_alm_taskid']"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "7a03dfa8-24aa-4b57-84aa-f75693fbe5ba"
+          }
+        },
+        "Condition_-_check_if_initiated_by_matchs": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@toLower(\r\n  trim(\r\n    outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_initiatedbyemail']\r\n  )\r\n)",
+                  "@toLower(\r\n  trim(\r\n    triggerOutputs()?['body/almqd_alm_actionbyemail']\r\n  )\r\n)"
+                ]
+              },
+              {
+                "not": {
+                  "equals": [
+                    "@outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_displaystatus']",
+                    "Verification"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "equals": [
+                    "@outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_displaystatus']",
+                    "To Be Cancelled"
+                  ]
+                }
+              },
+              {
+                "equals": [
+                  "@outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_taskstatus']",
+                  "Pending"
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Condition_-_check_if_supervisor_Verification_required": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_supervisorverificationrequired']",
+                      "@true"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Update_a_row_-_Task_Tracker_for_Verification": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "almqd_alm_tasktrackers",
+                      "recordId": "@triggerOutputs()?['body/almqd_alm_taskid']",
+                      "item/almqd_alm_displaystatus": "Verification",
+                      "item/almqd_alm_isrunflow": true,
+                      "item/almqd_alm_qafindingactiontakenon": "@triggerOutputs()?['body/almqd_alm_qafindingactiontakenon']",
+                      "item/almqd_alm_qafindingdetailsofaction": "@triggerOutputs()?['body/almqd_alm_qafindingdetailsofaction']",
+                      "item/almqd_alm_stage": "Supervisor"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "connectionName": "shared_commondataserviceforapps"
+                    }
+                  },
+                  "metadata": {
+                    "operationMetadataId": "f4103cf1-fdb6-4104-9e34-c8d26cf84b6c"
+                  }
+                },
+                "Add_a_new_row_-_Audit_log(Task_Tracker_for_Verification)": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "almqd_alm_auditlog_tasktrackers",
+                      "item/almqd_alm_taskid": "@triggerOutputs()?['body/almqd_alm_taskid']",
+                      "item/almqd_alm_actionbydisplayname": "@outputs('Get_user_profile_(V2)')?['body/displayName']",
+                      "item/almqd_alm_actionbyemail": "@triggerOutputs()?['body/almqd_alm_actionbyemail']",
+                      "item/almqd_alm_actionedon": "@triggerOutputs()?['body/modifiedon']",
+                      "item/almqd_alm_actiontaken": "Approval request sent to @{if(\r\n  equals(\r\n    outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_tasktitle'],\r\n    'Action Form'\r\n  ),\r\n  'inspector',\r\n  'supervisor'\r\n)}",
+                      "item/almqd_alm_stage": "@if(\r\n  equals(\r\n    outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_tasktitle'],\r\n    'Action Form'\r\n  ),\r\n  'Action Taker',\r\n  'Operator'\r\n)",
+                      "item/almqd_alm_status": "Pending"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "connectionName": "shared_commondataserviceforapps"
+                    }
+                  },
+                  "runAfter": {
+                    "Update_a_row_-_Task_Tracker_for_Verification": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "3e519203-9912-4c4a-b26a-a4ad4eed183f"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Condition_-_check_if_Action_form_enabled": {
+                    "type": "If",
+                    "expression": {
+                      "and": [
+                        {
+                          "equals": [
+                            "@outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_actionformrequired']",
+                            "@true"
+                          ]
+                        }
+                      ]
+                    },
+                    "actions": {
+                      "List_rows_-_Get_Action_forms": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "almqd_alm_drafts_tasktrakers",
+                            "$filter": "almqd_alm_qaparentdrafttrackerguid eq '@{triggerOutputs()?['body/almqd_alm_drafts_tasktrakerid']}' and almqd_alm_qaisparent eq false"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "operationId": "ListRecords",
+                            "connectionName": "shared_commondataserviceforapps"
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "4763744e-ce87-4611-840f-ed2a43407c66"
+                        }
+                      },
+                      "Condition_-_check_if_Action_forms_are_added": {
+                        "type": "If",
+                        "expression": {
+                          "and": [
+                            {
+                              "greater": [
+                                "@length(\r\n  outputs('List_rows_-_Get_Action_forms')?['body/value']\r\n)",
+                                0
+                              ]
+                            }
+                          ]
+                        },
+                        "actions": {
+                          "Update_a_row_-_Task_Tracker_for_Verification_-_AF": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "almqd_alm_tasktrackers",
+                                "recordId": "@triggerOutputs()?['body/almqd_alm_taskid']",
+                                "item/almqd_alm_displaystatus": "Verification",
+                                "item/almqd_alm_isrunflow": true,
+                                "item/almqd_alm_qa_inspector": "@triggerOutputs()?['body/almqd_alm_qainspector']",
+                                "item/almqd_alm_qaarea": "@triggerOutputs()?['body/almqd_alm_qaarea']",
+                                "item/almqd_alm_qaasmbsm": "@triggerOutputs()?['body/almqd_alm_qaasmbsm']",
+                                "item/almqd_alm_qadate": "@triggerOutputs()?['body/almqd_alm_qadate']",
+                                "item/almqd_alm_qadepot": "@triggerOutputs()?['body/almqd_alm_qadepot']",
+                                "item/almqd_alm_qagsm": "@triggerOutputs()?['body/almqd_alm_qagsm']",
+                                "item/almqd_alm_qaispresent": "@triggerOutputs()?['body/almqd_alm_qaisparent']",
+                                "item/almqd_alm_qaregion": "@triggerOutputs()?['body/almqd_alm_qaregion']",
+                                "item/almqd_alm_qasupervisor": "@triggerOutputs()?['body/almqd_alm_qasupervisor']",
+                                "item/almqd_alm_stage": "Inspector"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "UpdateOnlyRecord",
+                                "connectionName": "shared_commondataserviceforapps"
+                              }
+                            },
+                            "metadata": {
+                              "operationMetadataId": "f4103cf1-fdb6-4104-9e34-c8d26cf84b6c"
+                            }
+                          },
+                          "Add_a_new_row_-_Audit_log(Task_Tracker_for_Verification_-_AF)": {
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "entityName": "almqd_alm_auditlog_tasktrackers",
+                                "item/almqd_alm_taskid": "@triggerOutputs()?['body/almqd_alm_taskid']",
+                                "item/almqd_alm_actionbydisplayname": "@outputs('Get_user_profile_(V2)')?['body/displayName']",
+                                "item/almqd_alm_actionbyemail": "@triggerOutputs()?['body/almqd_alm_actionbyemail']",
+                                "item/almqd_alm_actionedon": "@triggerOutputs()?['body/modifiedon']",
+                                "item/almqd_alm_actiontaken": "Task waiting for action form completion",
+                                "item/almqd_alm_stage": "Inspector",
+                                "item/almqd_alm_status": "Pending"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                "operationId": "CreateRecord",
+                                "connectionName": "shared_commondataserviceforapps"
+                              }
+                            },
+                            "runAfter": {
+                              "Update_a_row_-_Task_Tracker_for_Verification_-_AF": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "3e519203-9912-4c4a-b26a-a4ad4eed183f"
+                            }
+                          },
+                          "For_each_Key_Findings": {
+                            "type": "Foreach",
+                            "foreach": "@outputs('List_rows_-_Get_Action_forms')?['body/value']",
+                            "actions": {
+                              "Add_a_new_row_-_Action_form_Task": {
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "parameters": {
+                                    "entityName": "almqd_alm_tasktrackers",
+                                    "item/almqd_alm_taskid": "@null",
+                                    "item/almqd_alm_appname": "Operator App",
+                                    "item/almqd_alm_assigneduser": "@items('For_each_Key_Findings')?['almqd_alm_qabywhom']",
+                                    "item/almqd_alm_customerid": "@items('For_each_Key_Findings')?['almqd_alm_customerid']",
+                                    "item/almqd_alm_displaystatus": "Assigned",
+                                    "item/almqd_alm_hierarchyid": "@outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_hierarchyid']",
+                                    "item/almqd_alm_hierarchypath": "@outputs('Get_a_row_by_ID_-_Get_Task_Tracker_record')?['body/almqd_alm_hierarchypath']",
+                                    "item/almqd_alm_isrunflow": true,
+                                    "item/almqd_alm_logsheettemplatetype": "Action Form",
+                                    "item/almqd_alm_qabywhen": "@items('For_each_Key_Findings')?['almqd_alm_qabywhen']",
+                                    "item/almqd_alm_qabywhom": "@items('For_each_Key_Findings')?['almqd_alm_qabywhom']",
+                                    "item/almqd_alm_qafindingremarks": "@items('For_each_Key_Findings')?['almqd_alm_qafindingremarks']",
+                                    "item/almqd_alm_qafindingverifier": "@items('For_each_Key_Findings')?['almqd_alm_qafindingverifier']",
+                                    "item/almqd_alm_qakeyfindings": "@items('For_each_Key_Findings')?['almqd_alm_qakeyfindings']",
+                                    "item/almqd_alm_qakeyfindings_guid": "@items('For_each_Key_Findings')?['almqd_alm_qakeyfindings_guid']",
+                                    "item/almqd_alm_qaparentguid": "@items('For_each_Key_Findings')?['almqd_alm_qaparenttasktrackerguid']",
+                                    "item/almqd_alm_stage": "Action Taker",
+                                    "item/almqd_alm_supervisoremail": "@items('For_each_Key_Findings')?['almqd_alm_qafindingverifier']",
+                                    "item/almqd_alm_supervisorverificationrequired": true,
+                                    "item/almqd_alm_taskdate": "@triggerOutputs()?['body/modifiedon']",
+                                    "item/almqd_alm_taskduedate": "@formatDateTime(\r\n    if(\r\n        contains(items('For_each_Key_Findings')?['almqd_alm_qabywhen'], '/'),\r\n        concat(\r\n            split(items('For_each_Key_Findings')?['almqd_alm_qabywhen'], '/')[2], '-',\r\n            formatNumber(int(split(items('For_each_Key_Findings')?['almqd_alm_qabywhen'], '/')[1]), '00'), '-',\r\n            formatNumber(int(split(items('For_each_Key_Findings')?['almqd_alm_qabywhen'], '/')[0]), '00')\r\n        ),\r\n        formatDateTime(\r\n            items('For_each_Key_Findings')?['almqd_alm_qabywhen'],\r\n            'yyyy-MM-dd'\r\n        )\r\n    ),\r\n    'yyyy-MM-ddT23:59:59Z'\r\n)",
+                                    "item/almqd_alm_taskstatus": "Pending",
+                                    "item/almqd_alm_tasktitle": "Action Form"
+                                  },
+                                  "host": {
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                    "operationId": "CreateRecord",
+                                    "connectionName": "shared_commondataserviceforapps"
+                                  }
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "b55f4800-5834-4e50-862d-993e86bdf7cb"
+                                }
+                              },
+                              "Add_a_new_row_-_Audit_log_for_action_form_creation": {
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "parameters": {
+                                    "entityName": "almqd_alm_auditlog_tasktrackers",
+                                    "item/almqd_alm_taskid": "@outputs('Add_a_new_row_-_Action_form_Task')?['body/almqd_alm_tasktrackerid']",
+                                    "item/almqd_alm_actionbydisplayname": "@outputs('Get_user_profile_(V2)')?['body/displayName']",
+                                    "item/almqd_alm_actionbyemail": "@triggerOutputs()?['body/almqd_alm_actionbyemail']",
+                                    "item/almqd_alm_actionedon": "@triggerOutputs()?['body/modifiedon']",
+                                    "item/almqd_alm_actiontaken": "Action Form Assigned",
+                                    "item/almqd_alm_stage": "Action Taker",
+                                    "item/almqd_alm_status": "Pending"
+                                  },
+                                  "host": {
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                    "operationId": "CreateRecord",
+                                    "connectionName": "shared_commondataserviceforapps"
+                                  }
+                                },
+                                "runAfter": {
+                                  "Update_a_row_-_Action_form_draft_tracker": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "3e519203-9912-4c4a-b26a-a4ad4eed183f"
+                                }
+                              },
+                              "Update_a_row_-_Action_form_draft_tracker": {
+                                "type": "OpenApiConnection",
+                                "inputs": {
+                                  "parameters": {
+                                    "entityName": "almqd_alm_drafts_tasktrakers",
+                                    "recordId": "@items('For_each_Key_Findings')?['almqd_alm_drafts_tasktrakerid']",
+                                    "item/almqd_alm_taskid": "@outputs('Add_a_new_row_-_Action_form_Task')?['body/almqd_alm_tasktrackerid']",
+                                    "item/almqd_alm_actionbyemail": "@items('For_each_Key_Findings')?['almqd_alm_qabywhom']"
+                                  },
+                                  "host": {
+                                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                    "operationId": "UpdateOnlyRecord",
+                                    "connectionName": "shared_commondataserviceforapps"
+                                  }
+                                },
+                                "runAfter": {
+                                  "Add_a_new_row_-_Action_form_Task": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "metadata": {
+                                  "operationMetadataId": "aebd5170-b4e3-4797-a5e0-e98ae812ce42"
+                                }
+                              }
+                            },
+                            "runAfter": {
+                              "Add_a_new_row_-_Audit_log(Task_Tracker_for_Verification_-_AF)": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "c8147016-a9ac-44bc-b03d-5aa591748491"
+                            }
+                          }
+                        },
+                        "else": {
+                          "actions": {
+                            "Update_a_row_-_Task_Tracker_for_Completed_AF": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "entityName": "almqd_alm_tasktrackers",
+                                  "recordId": "@triggerOutputs()?['body/almqd_alm_taskid']",
+                                  "item/almqd_alm_displaystatus": "Completed",
+                                  "item/almqd_alm_isrunflow": true,
+                                  "item/almqd_alm_stage": "Completed",
+                                  "item/almqd_alm_taskcompletedon": "@triggerOutputs()?['body/modifiedon']",
+                                  "item/almqd_alm_taskstatus": "Completed"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "operationId": "UpdateOnlyRecord",
+                                  "connectionName": "shared_commondataserviceforapps"
+                                }
+                              },
+                              "metadata": {
+                                "operationMetadataId": "f4103cf1-fdb6-4104-9e34-c8d26cf84b6c"
+                              }
+                            },
+                            "Add_a_new_row_-_Audit_log(Task_Tracker_for_Completed_AF)": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "entityName": "almqd_alm_auditlog_tasktrackers",
+                                  "item/almqd_alm_taskid": "@triggerOutputs()?['body/almqd_alm_taskid']",
+                                  "item/almqd_alm_actionbydisplayname": "@outputs('Get_user_profile_(V2)')?['body/displayName']",
+                                  "item/almqd_alm_actionbyemail": "@triggerOutputs()?['body/almqd_alm_actionbyemail']",
+                                  "item/almqd_alm_actionedon": "@triggerOutputs()?['body/modifiedon']",
+                                  "item/almqd_alm_actiontaken": "Task Completed",
+                                  "item/almqd_alm_stage": "Inspector",
+                                  "item/almqd_alm_status": "Pending"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "operationId": "CreateRecord",
+                                  "connectionName": "shared_commondataserviceforapps"
+                                }
+                              },
+                              "runAfter": {
+                                "Update_a_row_-_Task_Tracker_for_Completed_AF": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "3e519203-9912-4c4a-b26a-a4ad4eed183f"
+                              }
+                            }
+                          }
+                        },
+                        "runAfter": {
+                          "List_rows_-_Get_Action_forms": [
+                            "Succeeded"
+                          ]
+                        },
+                        "metadata": {
+                          "operationMetadataId": "903ac503-ae6e-41f9-b59e-0deec45aab25"
+                        }
+                      }
+                    },
+                    "else": {
+                      "actions": {
+                        "Update_a_row_-_Task_Tracker_for_Completed": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "almqd_alm_tasktrackers",
+                              "recordId": "@triggerOutputs()?['body/almqd_alm_taskid']",
+                              "item/almqd_alm_displaystatus": "Completed",
+                              "item/almqd_alm_isrunflow": true,
+                              "item/almqd_alm_stage": "Completed",
+                              "item/almqd_alm_taskcompletedon": "@triggerOutputs()?['body/modifiedon']",
+                              "item/almqd_alm_taskstatus": "Completed"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "UpdateOnlyRecord",
+                              "connectionName": "shared_commondataserviceforapps"
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "f4103cf1-fdb6-4104-9e34-c8d26cf84b6c"
+                          }
+                        },
+                        "Add_a_new_row_-_Audit_log(Task_Tracker_for_Completed)_": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "almqd_alm_auditlog_tasktrackers",
+                              "item/almqd_alm_taskid": "@triggerOutputs()?['body/almqd_alm_taskid']",
+                              "item/almqd_alm_actionbydisplayname": "@outputs('Get_user_profile_(V2)')?['body/displayName']",
+                              "item/almqd_alm_actionbyemail": "@triggerOutputs()?['body/almqd_alm_actionbyemail']",
+                              "item/almqd_alm_actionedon": "@triggerOutputs()?['body/modifiedon']",
+                              "item/almqd_alm_actiontaken": "Task Completed",
+                              "item/almqd_alm_stage": "Operator",
+                              "item/almqd_alm_status": "Pending"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "CreateRecord",
+                              "connectionName": "shared_commondataserviceforapps"
+                            }
+                          },
+                          "runAfter": {
+                            "Update_a_row_-_Task_Tracker_for_Completed": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "3e519203-9912-4c4a-b26a-a4ad4eed183f"
+                          }
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "operationMetadataId": "32385153-3342-4acc-a48b-1503f5a55e9a"
+                    }
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "9cb9ff11-11f8-4fbf-934e-fc8eefd63351"
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "Compose": {
+                "type": "Compose",
+                "inputs": "Reassigned to another user",
+                "metadata": {
+                  "operationMetadataId": "e4bca333-aafb-4aed-a8f4-981919588666"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Get_user_profile_(V2)": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5f3f024e-97ed-4efb-b02a-acffff203901"
+          }
+        },
+        "Get_user_profile_(V2)": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "id": "@triggerOutputs()?['body/almqd_alm_actionbyemail']"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365users",
+              "operationId": "UserProfile_V2",
+              "connectionName": "shared_office365users"
+            }
+          },
+          "runAfter": {
+            "Get_a_row_by_ID_-_Get_Task_Tracker_record": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "31c63e56-a25e-43af-89bd-efbed9facf92"
+          }
+        },
+        "Update_a_row_-_Turnoff_is_Submitted": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_drafts_tasktrakers",
+              "recordId": "@triggerOutputs()?['body/almqd_alm_drafts_tasktrakerid']",
+              "item/almqd_alm_issubmitted": false
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "UpdateOnlyRecord",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {
+            "Condition_-_check_if_initiated_by_matchs": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "dea6a533-9acf-4424-9988-36026e07ab5a"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

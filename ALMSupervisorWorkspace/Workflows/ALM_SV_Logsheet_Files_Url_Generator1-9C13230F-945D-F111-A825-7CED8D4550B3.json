@@ -1,0 +1,244 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_azureblob": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_SV_AzureBlobStorage"
+        },
+        "api": {
+          "name": "shared_azureblob"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_SV_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "0d50416c-c441-4ad2-9525-64d72297f747"
+          },
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "description": "Please enter your input",
+                  "title": "File_RowID",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "number": {
+                  "description": "Please enter a number",
+                  "title": "Expiry_Duration",
+                  "type": "number",
+                  "x-ms-content-hint": "NUMBER",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "IsArchive",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text",
+                "number",
+                "text_1"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Create_SAS_URI_by_path_(V2)": {
+          "runAfter": {
+            "Condition": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fd078640-93c0-4b4d-aec0-2964925b1fc1"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_azureblob",
+              "operationId": "CreateShareLinkByPath_V2",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_azureblob"
+            },
+            "parameters": {
+              "storageAccountName": "AccountNameFromSettings",
+              "path": "@variables('Var_BlobPath')",
+              "policy/Permissions": "Read",
+              "policy/StartTime": "@utcNow()",
+              "policy/ExpiryTime": "@addMinutes(utcNow(), triggerBody()?['number'])"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Respond_to_a_Power_App_or_flow": {
+          "runAfter": {
+            "Create_SAS_URI_by_path_(V2)": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "0e0ed4d4-f0d6-49dc-9754-4077e8ea890c"
+          },
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "blob_url": "@{outputs('Create_SAS_URI_by_path_(V2)')?['body/WebUrl']}"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "blob_url": {
+                  "title": "Blob_Url",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "Condition": {
+          "actions": {
+            "Get_a_row_by_ID__-_files_tracker": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6acbea38-a22c-444b-8615-fa0995d0f638"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "almqd_alm_files_tasktrackers",
+                  "recordId": "@triggerBody()?['text']"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Set_variable": {
+              "runAfter": {
+                "Get_a_row_by_ID__-_files_tracker": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "24d62c9a-b249-462c-be6e-87a599d50d0c"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Var_BlobPath",
+                "value": "@outputs('Get_a_row_by_ID__-_files_tracker')?['body/almqd_alm_blobpath']"
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_variable": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Get_a_row_by_ID__-_archived_files_tracker": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "6acbea38-a22c-444b-8615-fa0995d0f638"
+                },
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps",
+                    "operationId": "GetItem",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  },
+                  "parameters": {
+                    "entityName": "almqd_alm_archived_filestrackers",
+                    "recordId": "@triggerBody()?['text']"
+                  },
+                  "authentication": "@parameters('$authentication')"
+                }
+              },
+              "Set_variable_2": {
+                "runAfter": {
+                  "Get_a_row_by_ID__-_archived_files_tracker": [
+                    "Succeeded"
+                  ]
+                },
+                "metadata": {
+                  "operationMetadataId": "33df48be-7bda-45cb-bef1-8b3396cd7863"
+                },
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Var_BlobPath",
+                  "value": "@outputs('Get_a_row_by_ID__-_archived_files_tracker')?['body/almqd_alm_ac_blobpath']"
+                }
+              }
+            }
+          },
+          "expression": {
+            "equals": [
+              "@triggerBody()['text_1']",
+              "No"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f64f00c8-7eac-4019-a3f6-776f96c15e6f"
+          },
+          "type": "If"
+        },
+        "Initialize_variable": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "757809f3-4bc2-4ab4-8c98-a3fb602aa990"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Var_BlobPath",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

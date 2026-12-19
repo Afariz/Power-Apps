@@ -1,0 +1,379 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps_1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_SV_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "13a3bcc7-fe76-4bbb-ab21-339feea05db5"
+          },
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "description": "Please enter or select a date (YYYY-MM-DD)",
+                  "format": "date",
+                  "title": "StartDate",
+                  "type": "string",
+                  "x-ms-content-hint": "DATE",
+                  "x-ms-dynamically-added": true
+                },
+                "date_1": {
+                  "description": "Please enter or select a date (YYYY-MM-DD)",
+                  "format": "date",
+                  "title": "EndDate",
+                  "type": "string",
+                  "x-ms-content-hint": "DATE",
+                  "x-ms-dynamically-added": true
+                },
+                "boolean": {
+                  "description": "Please select yes or no",
+                  "title": "Expired",
+                  "type": "boolean",
+                  "x-ms-content-hint": "BOOLEAN",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "date",
+                "date_1",
+                "boolean"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_rows": {
+          "runAfter": {
+            "Compose_1": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a48b6fcb-66d7-4b0e-9638-cc47f79501b6"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "almqd_alm_tasktrackers",
+              "$filter": "@outputs('Compose')"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Respond_to_a_Power_App_or_flow": {
+          "runAfter": {
+            "Compose_-_combine_both_table": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "272e37f8-f503-4445-b3b1-6e5d2226514d"
+          },
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "output": "@{outputs('Compose_-_combine_both_table')}"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "output": {
+                  "title": "output",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "Compose_-_combine_both_table": {
+          "runAfter": {
+            "Select_-_tasktracker_table": [
+              "Succeeded"
+            ],
+            "Select_-_archived_task_tracker_table": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "63eed49b-0316-4837-a247-99f356bbaec7"
+          },
+          "type": "Compose",
+          "inputs": "@union(body('Select_-_tasktracker_table'),body('Select_-_archived_task_tracker_table'))"
+        },
+        "Select_-_tasktracker_table": {
+          "runAfter": {
+            "List_rows": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a436367f-d610-4195-88bd-b00ced49cad9"
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@outputs('List_rows')?['body/value']",
+            "select": {
+              "alm_TaskID": "@item()?['almqd_alm_taskid']",
+              "Owner (Lookup)": "@item()?['_ownerid_value']",
+              "Status": "@item()?['statuscode']",
+              "alm_ActionFormRequired": "@item()?['almqd_alm_actionformrequired']",
+              "alm_AppName": "@item()?['almqd_alm_appname']",
+              "alm_AssignedTeam": "@item()?['almqd_alm_assignedteam']",
+              "alm_AssignedUser": "@item()?['almqd_alm_assigneduser']",
+              "alm_DisplayStatus": "@item()?['almqd_alm_displaystatus']",
+              "alm_EventDecription": "@item()?['almqd_alm_eventdecription']",
+              "alm_HierarchyID": "@item()?['almqd_alm_hierarchyid']",
+              "alm_HierarchyPath": "@item()?['almqd_alm_hierarchypath']",
+              "alm_HSS/QA_ID": "@item()?['almqd_alm_hssqa_id']",
+              "alm_InitiatedByEmail": "@item()?['almqd_alm_initiatedbyemail']",
+              "alm_InitiationCheck": "@item()?['almqd_alm_initiationcheck']",
+              "alm_IsExpired": "@item()?['almqd_alm_isexpired']",
+              "alm_IsFlowRunning": "@item()?['almqd_alm_isflowrunning']",
+              "alm_IsNotified": "@item()?['almqd_alm_isnotified']",
+              "alm_isRunFlow": "@item()?['almqd_alm_isrunflow']",
+              "alm_Overdue": "@item()?['almqd_alm_overdue']",
+              "alm_TaskDate": "@item()?['almqd_alm_taskdate']",
+              "alm_TaskCompletedOn": "@item()?['almqd_alm_taskcompletedon']",
+              "alm_TaskDueDate": "@item()?['almqd_alm_taskduedate']",
+              "alm_TaskNotifyDate": "@item()?['almqd_alm_tasknotifydate']",
+              "alm_TaskNotifyTeam": "@item()?['almqd_alm_tasknotifyteam']",
+              "alm_TaskNotifyUsers": "@item()?['almqd_alm_tasknotifyusers']",
+              "alm_TaskStatus": "@item()?['almqd_alm_taskstatus']",
+              "alm_TaskTitle": "@item()?['almqd_alm_tasktitle']",
+              "alm_TaskType": "@item()?['almqd_alm_tasktype']",
+              "alm_Type": "@item()?['almqd_alm_type']",
+              "alm_ScheduleID": "@item()?['almqd_alm_scheduleid']",
+              "alm_Stage": "@item()?['almqd_alm_stage']",
+              "alm_SupervisorEmail": "@item()?['almqd_alm_supervisoremail']",
+              "alm_SupervisorTeam": "@item()?['almqd_alm_supervisorteam']",
+              "alm_SupervisorVerificationRequired": "@item()?['almqd_alm_supervisorverificationrequired']",
+              "Created On": "@item()?['createdon']",
+              "Modified On": "@item()?['modifiedon']",
+              "Created By": "@item()?['_createdby_value']",
+              "Modified By": "@item()?['_modifiedby_value']",
+              "Owner": "@item()?['_ownerid_value']",
+              "Owning Business Unit": "@item()?['_owningbusinessunit_value']",
+              "Version Number": "@item()?['versionnumber']",
+              "Time Zone Rule Version Number": "@item()?['timezoneruleversionnumber']",
+              "ALM_TaskTracker": "@item()?['almqd_alm_tasktrackerid']",
+              "ALM_OriginalGUID": "@item()?['almqd_alm_tasktrackerid']",
+              "IsArchived": "false",
+              "alm_LogsheetMasterReference": "@item()?['almqd_alm_logsheetmasterreference']",
+              "alm_LogsheetPageInput": "@item()?['almqd_alm_logsheetpageinput']",
+              "alm_LogsheetRevisionNumber": "@item()?['almqd_alm_logsheetrevisionnumber']",
+              "alm_LogsheetTemplateType": "@item()?['almqd_alm_logsheettemplatetype']",
+              "alm_PrevInitiator": "@item()?['almqd_alm_previnitiator']",
+              "alm_Previous_AssignedTeam": "@item()?['almqd_alm_previous_assignedteam']",
+              "alm_Previous_AssignedUser": "@item()?['almqd_alm_previous_assigneduser']",
+              "alm_QA_Inspector": "@item()?['almqd_alm_qa_inspector']",
+              "alm_QAArea": "@item()?['almqd_alm_qaarea']",
+              "alm_QAASMBSM": "@item()?['almqd_alm_qaasmbsm']",
+              "alm_QAByWhen": "@item()?['almqd_alm_qabywhen']",
+              "alm_QAByWhom": "@item()?['almqd_alm_qabywhom']",
+              "alm_QADate": "@item()?['almqd_alm_qadate']",
+              "alm_QADepot": "@item()?['almqd_alm_qadepot']",
+              "alm_QAFindingActionTakenon": "@item()?['almqd_alm_qafindingactiontakenon']",
+              "alm_QAFindingDetailsOfAction": "@item()?['almqd_alm_qafindingdetailsofaction']",
+              "alm_QAFindingRemarks": "@item()?['almqd_alm_qafindingremarks']",
+              "alm_QAFindingVerifier": "@item()?['almqd_alm_qafindingverifier']",
+              "alm_QAGSM": "@item()?['almqd_alm_qagsm']",
+              "alm_QAIsPresent": "@item()?['almqd_alm_qaispresent']",
+              "alm_QAKeyFindings": "@item()?['almqd_alm_qakeyfindings']",
+              "alm_QAKeyFindings_GUID": "@item()?['almqd_alm_qakeyfindings_guid']",
+              "alm_QAParentGUID": "@item()?['almqd_alm_qaparentguid']",
+              "alm_QARegion": "@item()?['almqd_alm_qaregion']",
+              "alm_QASupervisor": "@item()?['almqd_alm_qasupervisor']",
+              "alm_UserManualID": "@item()?['almqd_alm_usermanualid']",
+              "alm_LogsheetEffectiveDate": "@item()?['almqd_alm_logsheeteffectivedate']",
+              "alm_LogsheetID": "@item()?['almqd_alm_logsheetid']",
+              "alm_CustomerID": "@item()?['almqd_alm_customerid']",
+              "alm_CustGUID": "@item()?['almqd_alm_custguid']"
+            }
+          }
+        },
+        "List_rows_2": {
+          "runAfter": {
+            "Compose_1": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a516ab77-0c44-4aec-abb8-4629767af13a"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps_1",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "almqd_alm_archived_tasktrackers",
+              "$filter": "@outputs('Compose_1')"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Select_-_archived_task_tracker_table": {
+          "runAfter": {
+            "List_rows_2": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ce78d7b3-5b4d-46e7-8bf9-e166a40f6d3a"
+          },
+          "type": "Select",
+          "inputs": {
+            "from": "@outputs('List_rows_2')?['body/value']",
+            "select": {
+              "alm_TaskID": "@item()?['almqd_alm_ac_taskid']",
+              "Owner (Lookup)": "@item()?['_ownerid_value']",
+              "Status": "@item()?['statuscode']",
+              "alm_ActionFormRequired": "@item()?['almqd_alm_ac_actionformrequired']",
+              "alm_AppName": "@item()?['almqd_alm_ac_appname']",
+              "alm_AssignedTeam": "@item()?['almqd_alm_ac_assignedteam']",
+              "alm_AssignedUser": "@item()?['almqd_alm_ac_assigneduser']",
+              "alm_DisplayStatus": "@item()?['almqd_alm_ac_displaystatus']",
+              "alm_EventDecription": "@item()?['almqd_alm_ac_eventdecription']",
+              "alm_HierarchyID": "@item()?['almqd_alm_ac_hierarchyid']",
+              "alm_HierarchyPath": "@item()?['almqd_alm_ac_hierarchypath']",
+              "alm_HSS/QA_ID": "@item()?['almqd_alm_ac_hssqa_id']",
+              "alm_InitiatedByEmail": "@item()?['almqd_alm_ac_initiatedbyemail']",
+              "alm_InitiationCheck": "@item()?['almqd_alm_ac_initiationcheck']",
+              "alm_IsExpired": "@item()?['almqd_alm_ac_isexpired']",
+              "alm_IsFlowRunning": "@item()?['almqd_alm_ac_isflowrunning']",
+              "alm_IsNotified": "@item()?['almqd_alm_ac_isnotified']",
+              "alm_isRunFlow": "@item()?['almqd_alm_ac_isrunflow']",
+              "alm_LogsheetMasterReference": "@item()?['almqd_alm_ac_logsheetmasterreference']",
+              "alm_LogsheetPageInput": "@item()?['almqd_alm_ac_logsheetpageinput']",
+              "alm_LogsheetRevisionNumber": "@item()?['almqd_alm_ac_logsheetrevisionnumber']",
+              "alm_LogsheetTemplateType": "@item()?['almqd_alm_ac_logsheettemplatetype']",
+              "alm_Overdue": "@item()?['almqd_alm_ac_overdue']",
+              "alm_PrevInitiator": "@item()?['almqd_alm_ac_previnitiator']",
+              "alm_Previous_AssignedTeam": "@item()?['almqd_alm_ac_previous_assignedteam']",
+              "alm_Previous_AssignedUser": "@item()?['almqd_alm_ac_previous_assigneduser']",
+              "alm_QA_Inspector": "@item()?['almqd_alm_ac_qa_inspector']",
+              "alm_QAArea": "@item()?['almqd_alm_ac_qaarea']",
+              "alm_QAASMBSM": "@item()?['almqd_alm_ac_qaasmbsm']",
+              "alm_QAByWhen": "@item()?['almqd_alm_ac_qabywhen']",
+              "alm_QAByWhom": "@item()?['almqd_alm_ac_qabywhom']",
+              "alm_QADate": "@item()?['almqd_alm_ac_qadate']",
+              "alm_QADepot": "@item()?['almqd_alm_ac_qadepot']",
+              "alm_QAFindingActionTakenon": "@item()?['almqd_alm_ac_qafindingactiontakenon']",
+              "alm_QAFindingDetailsOfAction": "@item()?['almqd_alm_ac_qafindingdetailsofaction']",
+              "alm_QAFindingRemarks": "@item()?['almqd_alm_ac_qafindingremarks']",
+              "alm_QAFindingVerifier": "@item()?['almqd_alm_ac_qafindingverifier']",
+              "alm_QAGSM": "@item()?['almqd_alm_ac_qagsm']",
+              "alm_QAIsPresent": "@item()?['almqd_alm_ac_qaispresent']",
+              "alm_QAKeyFindings": "@item()?['almqd_alm_ac_qakeyfindings']",
+              "alm_QAKeyFindings_GUID": "@item()?['almqd_alm_ac_qakeyfindings_guid']",
+              "alm_QAParentGUID": "@item()?['almqd_alm_ac_qaparentguid']",
+              "alm_QARegion": "@item()?['almqd_alm_ac_qaregion']",
+              "alm_QASupervisor": "@item()?['almqd_alm_ac_qasupervisor']",
+              "alm_ScheduleID": "@item()?['almqd_alm_ac_scheduleid']",
+              "alm_Stage": "@item()?['almqd_alm_ac_stage']",
+              "alm_SupervisorEmail": "@item()?['almqd_alm_ac_supervisoremail']",
+              "alm_SupervisorTeam": "@item()?['almqd_alm_ac_supervisorteam']",
+              "alm_SupervisorVerificationRequired": "@item()?['almqd_alm_ac_supervisorverificationrequired']",
+              "alm_TaskCompletedOn": "@item()?['almqd_alm_ac_taskcompletedon']",
+              "alm_TaskDate": "@item()?['almqd_alm_ac_taskdate']",
+              "alm_TaskDueDate": "@item()?['almqd_alm_ac_taskduedate']",
+              "alm_TaskNotifyDate": "@item()?['almqd_alm_ac_tasknotifydate']",
+              "alm_TaskNotifyTeam": "@item()?['almqd_alm_ac_tasknotifyteam']",
+              "alm_TaskNotifyUsers": "@item()?['almqd_alm_ac_tasknotifyusers']",
+              "alm_TaskStatus": "@item()?['almqd_alm_ac_taskstatus']",
+              "alm_TaskTitle": "@item()?['almqd_alm_ac_tasktitle']",
+              "alm_TaskType": "@item()?['almqd_alm_ac_tasktype']",
+              "alm_Type": "@item()?['almqd_alm_ac_type']",
+              "ALM_TaskTracker": "@item()?['almqd_alm_archived_tasktrackerid']",
+              "ALM_OriginalGUID": "@item()?['almqd_alm_ac_originalguid']",
+              "Created On": "@item()?['createdon']",
+              "Modified On": "@item()?['almqd_alm_ac_taskmodifiedon']",
+              "Created By": "@item()?['_createdby_value']",
+              "Modified By": "@item()?['_modifiedby_value']",
+              "Owner": "@item()?['_ownerid_value']",
+              "Owning Business Unit": "@item()?['_owningbusinessunit_value']",
+              "Version Number": "@item()?['versionnumber']",
+              "Time Zone Rule Version Number": "@item()?['timezoneruleversionnumber']",
+              "IsArchived": "true",
+              "alm_OriginalDraftTaskID": "@item()?['almqd_alm_originaldrafttaskid']",
+              "alm_UserManualID": "@item()?['almqd_alm_usermanualid']",
+              "alm_LogsheetEffectiveDate": "@item()?['almqd_alm_logsheeteffectivedate']",
+              "alm_LogsheetID": "@item()?['almqd_alm_logsheetid']",
+              "alm_CustomerID": "@item()?['almqd_alm_customerid']",
+              "alm_CustGUID": "@item()?['almqd_alm_custguid']"
+            }
+          }
+        },
+        "Compose": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "8242ad7e-d503-4062-83cb-02f8d83e504d"
+          },
+          "type": "Compose",
+          "inputs": "@if(\r\n    triggerBody()?['boolean'],\r\n    concat(\r\n        'almqd_alm_appname eq ''Operator App'' and ',\r\n        'almqd_alm_taskdate ge ''', formatDateTime(triggerBody()?['date'],'yyyy-MM-ddTHH:mm:ssZ'), ''' and ',\r\n        'almqd_alm_taskdate le ''', formatDateTime(triggerBody()?['date_1'],'yyyy-MM-ddTHH:mm:ssZ'), ''''\r\n    ),\r\n    concat(\r\n        'almqd_alm_appname eq ''Operator App'' and ',\r\n        'almqd_alm_taskdate ge ''', formatDateTime(triggerBody()?['date'],'yyyy-MM-ddTHH:mm:ssZ'), ''' and ',\r\n        'almqd_alm_taskdate le ''', formatDateTime(triggerBody()?['date_1'],'yyyy-MM-ddTHH:mm:ssZ'), ''' and ',\r\n        'almqd_alm_isexpired eq false'\r\n    )\r\n)"
+        },
+        "Compose_1": {
+          "runAfter": {
+            "Compose": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "792908be-10f1-4cfd-b1ff-adafd89e3581"
+          },
+          "type": "Compose",
+          "inputs": "@if(\r\n    triggerBody()?['boolean'],\r\n    concat(\r\n        'almqd_alm_ac_appname eq ''Operator App'' and ',\r\n        'almqd_alm_ac_taskdate ge ''', formatDateTime(triggerBody()?['date'],'yyyy-MM-ddTHH:mm:ssZ'), ''' and ',\r\n        'almqd_alm_ac_taskdate le ''', formatDateTime(triggerBody()?['date_1'],'yyyy-MM-ddTHH:mm:ssZ'), ''''\r\n    ),\r\n    concat(\r\n        'almqd_alm_ac_appname eq ''Operator App'' and ',\r\n        'almqd_alm_ac_taskdate ge ''', formatDateTime(triggerBody()?['date'],'yyyy-MM-ddTHH:mm:ssZ'), ''' and ',\r\n        'almqd_alm_ac_taskdate le ''', formatDateTime(triggerBody()?['date_1'],'yyyy-MM-ddTHH:mm:ssZ'), ''' and ',\r\n        'almqd_alm_ac_isexpired eq ', '''False'''\r\n    )\r\n)"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

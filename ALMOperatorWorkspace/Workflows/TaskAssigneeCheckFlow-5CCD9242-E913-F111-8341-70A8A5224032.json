@@ -1,0 +1,125 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_MSDataverse_ConRef"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "TaskGUID",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "18051ef8-d05a-4dc0-a703-872086159e18"
+          }
+        }
+      },
+      "actions": {
+        "Get_a_row_by_ID": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_tasktrackers",
+              "recordId": "@triggerBody()?['text']"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "6cfa40c6-30f9-48b6-8d49-cff553a3ca0f"
+          }
+        },
+        "Respond_to_a_Power_App_or_flow": {
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "assignedteam": {
+                  "title": "AssignedTeam",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "assigneduser": {
+                  "title": "AssignedUser",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "initiatedbyemail": {
+                  "title": "InitiatedByEmail",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "displaystatus": {
+                  "title": "DisplayStatus",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "additionalProperties": {}
+            },
+            "statusCode": 200,
+            "body": {
+              "assignedteam": "@{outputs('Get_a_row_by_ID')?['body/almqd_alm_assignedteam']}",
+              "assigneduser": "@{outputs('Get_a_row_by_ID')?['body/almqd_alm_assigneduser']}",
+              "initiatedbyemail": "@{outputs('Get_a_row_by_ID')?['body/almqd_alm_initiatedbyemail']}",
+              "displaystatus": "@{outputs('Get_a_row_by_ID')?['body/almqd_alm_displaystatus']}"
+            }
+          },
+          "runAfter": {
+            "Get_a_row_by_ID": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6fde2166-1a5f-49cd-92a0-737adeb385db"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

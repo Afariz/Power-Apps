@@ -1,0 +1,338 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.26114.157" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26114.157" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26121.00134">
+  <SolutionManifest>
+    <UniqueName>ALMSupervisorWorkspace</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="ALM Supervisor Workspace" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions />
+    <Version>1.0.0.55</Version>
+    <Managed>0</Managed>
+    <Publisher>
+      <UniqueName>ALMQD</UniqueName>
+      <LocalizedNames>
+        <LocalizedName description="ALMQD" languagecode="1033" />
+      </LocalizedNames>
+      <Descriptions>
+        <Description description="ALMQD" languagecode="1033" />
+      </Descriptions>
+      <EMailAddress xsi:nil="true"></EMailAddress>
+      <SupportingWebsiteUrl xsi:nil="true"></SupportingWebsiteUrl>
+      <CustomizationPrefix>almqd</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>36168</CustomizationOptionValuePrefix>
+      <Addresses>
+        <Address>
+          <AddressNumber>1</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+        <Address>
+          <AddressNumber>2</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+      </Addresses>
+    </Publisher>
+    <RootComponents>
+      <RootComponent type="29" id="{03323e01-1510-f111-8341-70a8a5224032}" behavior="0" />
+      <RootComponent type="29" id="{2390faaf-8b2e-f111-8341-70a8a5224032}" behavior="0" />
+      <RootComponent type="29" id="{2998e8d2-935d-f111-a825-7ced8d4550b3}" behavior="0" />
+      <RootComponent type="29" id="{4dd34721-945d-f111-a825-7ced8d4550b3}" behavior="0" />
+      <RootComponent type="29" id="{63f35410-5936-f111-88b3-70a8a51de28c}" behavior="0" />
+      <RootComponent type="29" id="{75aa30a8-832d-f111-8341-70a8a5224032}" behavior="0" />
+      <RootComponent type="29" id="{9befd7b1-298f-f111-b8da-7c1e52884f06}" behavior="0" />
+      <RootComponent type="29" id="{9c13230f-945d-f111-a825-7ced8d4550b3}" behavior="0" />
+      <RootComponent type="29" id="{c0551142-0a58-f111-a825-70a8a52bb8e6}" behavior="0" />
+      <RootComponent type="29" id="{c6cdf698-7e94-f111-b8db-7c1e5220f99a}" behavior="0" />
+      <RootComponent type="300" schemaName="almqd_supervisorworkspace_0de31" behavior="0" />
+    </RootComponents>
+    <MissingDependencies>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_appidconfiguration" displayName="ALM_AppIDConfiguration" solution="Active" />
+        <Dependent type="29" displayName="QAMarketInspection_PDF_Flow" id="{9befd7b1-298f-f111-b8da-7c1e52884f06}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_appidconfiguration" displayName="ALM_AppIDConfiguration" solution="Active" />
+        <Dependent type="29" displayName="Supervisor Reassignment Mail Flow" id="{c0551142-0a58-f111-a825-70a8a52bb8e6}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_appidconfiguration" displayName="ALM_AppIDConfiguration" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_archived_auditlog_tasktracker" displayName="ALM_Archived_AuditLog_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SW_TaskArchivalFlow" id="{75aa30a8-832d-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_archived_auditlog_tasktracker" displayName="ALM_Archived_AuditLog_TaskTracker" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_archived_filestracker" displayName="ALM_Archived_FilesTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SW_TaskArchivalFlow" id="{75aa30a8-832d-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_archived_filestracker" displayName="ALM_Archived_FilesTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SV_Logsheet_Files_Url_Generator1" id="{9c13230f-945d-f111-a825-7ced8d4550b3}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_archived_filestracker" displayName="ALM_Archived_FilesTracker" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_archived_tasktracker" displayName="ALM_Archived_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SW_GetTasks_InApp" id="{2390faaf-8b2e-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_archived_tasktracker" displayName="ALM_Archived_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SW_TaskArchivalFlow" id="{75aa30a8-832d-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_archived_tasktracker" displayName="ALM_Archived_TaskTracker" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_auditlog_tasktracker" displayName="ALM_AuditLog_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_TaskAutoScheduler_Flow" id="{03323e01-1510-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_auditlog_tasktracker" displayName="ALM_AuditLog_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SW_TaskArchivalFlow" id="{75aa30a8-832d-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_auditlog_tasktracker" displayName="ALM_AuditLog_TaskTracker" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_autoscheduler" displayName="ALM_AutoScheduler" solution="Active" />
+        <Dependent type="29" displayName="ALM_TaskAutoScheduler_Flow" id="{03323e01-1510-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_autoscheduler" displayName="ALM_AutoScheduler" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_drafts_tasktraker" displayName="ALM_Drafts_TaskTraker" solution="Active" />
+        <Dependent type="29" displayName="ALM_Task Reassignment" id="{63f35410-5936-f111-88b3-70a8a51de28c}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_drafts_tasktraker" displayName="ALM_Drafts_TaskTraker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SW_TaskArchivalFlow" id="{75aa30a8-832d-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_drafts_tasktraker" displayName="ALM_Drafts_TaskTraker" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_files_tasktracker" displayName="ALM_Files_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_Task Reassignment" id="{63f35410-5936-f111-88b3-70a8a51de28c}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_files_tasktracker" displayName="ALM_Files_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SW_TaskArchivalFlow" id="{75aa30a8-832d-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_files_tasktracker" displayName="ALM_Files_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SV_Logsheet_Files_Url_Generator1" id="{9c13230f-945d-f111-a825-7ced8d4550b3}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_files_tasktracker" displayName="ALM_Files_TaskTracker" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_hierarchy" displayName="ALM_Master_Hierarchy" solution="Active" />
+        <Dependent type="29" displayName="ALM_TaskAutoScheduler_Flow" id="{03323e01-1510-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_hierarchy" displayName="ALM_Master_Hierarchy" solution="Active" />
+        <Dependent type="29" displayName="Supervisor Reassignment Mail Flow" id="{c0551142-0a58-f111-a825-70a8a52bb8e6}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_hierarchy" displayName="ALM_Master_Hierarchy" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_logsheet" displayName="ALM_Master_Logsheet" solution="Active" />
+        <Dependent type="29" displayName="ALM_TaskAutoScheduler_Flow" id="{03323e01-1510-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_logsheet" displayName="ALM_Master_Logsheet" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_masteritems" displayName="ALM_Master_MasterItems" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_master_teams" displayName="ALM_Master_Teams" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_qa_childdoc" displayName="ALM_QA_ChildDoc" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_qa_inspectionchecklist" displayName="ALM_QA_Inspection_Checklist" solution="Active" />
+        <Dependent type="29" displayName="ALM_Task Reassignment" id="{63f35410-5936-f111-88b3-70a8a51de28c}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_qa_inspectionchecklist" displayName="ALM_QA_Inspection_Checklist" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_scheduledgroups" displayName="ALM_ScheduledGroups" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_tasktracker" displayName="ALM_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_TaskAutoScheduler_Flow" id="{03323e01-1510-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_tasktracker" displayName="ALM_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SW_GetTasks_InApp" id="{2390faaf-8b2e-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_tasktracker" displayName="ALM_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="ALM_SW_TaskArchivalFlow" id="{75aa30a8-832d-f111-8341-70a8a5224032}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_tasktracker" displayName="ALM_TaskTracker" solution="Active" />
+        <Dependent type="29" displayName="Supervisor Reassignment Mail Flow" id="{c0551142-0a58-f111-a825-70a8a52bb8e6}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_tasktracker" displayName="ALM_TaskTracker" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_team_members" displayName="ALM_Team_Members" solution="Active" />
+        <Dependent type="29" displayName="Supervisor Reassignment Mail Flow" id="{c0551142-0a58-f111-a825-70a8a52bb8e6}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_team_members" displayName="ALM_Team_Members" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_alm_usermanagement" displayName="ALM_UserManagement" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_child_doc" displayName="QER_Child_Doc" solution="Active" />
+        <Dependent type="29" displayName="QER-PDFFlow1" id="{2998e8d2-935d-f111-a825-7ced8d4550b3}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_child_doc" displayName="QER_Child_Doc" solution="Active" />
+        <Dependent type="29" displayName="ALM_SV_GetSasUriBy_ID1" id="{4dd34721-945d-f111-a825-7ced8d4550b3}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_child_doc" displayName="QER_Child_Doc" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_child_inprocess" displayName="QER_Child_InProcess" solution="Active" />
+        <Dependent type="29" displayName="QER-PDFFlow1" id="{2998e8d2-935d-f111-a825-7ced8d4550b3}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_child_inprocess" displayName="QER_Child_InProcess" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_child_rawmaterial" displayName="QER_Child_RawMaterial" solution="Active" />
+        <Dependent type="29" displayName="QER-PDFFlow1" id="{2998e8d2-935d-f111-a825-7ced8d4550b3}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_child_rawmaterial" displayName="QER_Child_RawMaterial" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_child_rawmilk" displayName="QER_Child_RawMilk" solution="Active" />
+        <Dependent type="29" displayName="QER-PDFFlow1" id="{2998e8d2-935d-f111-a825-7ced8d4550b3}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_child_rawmilk" displayName="QER_Child_RawMilk" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_main_table" displayName="QER_Main_Table" solution="Active" />
+        <Dependent type="29" displayName="QER-PDFFlow1" id="{2998e8d2-935d-f111-a825-7ced8d4550b3}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="almqd_qer_main_table" displayName="QER_Main_Table" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_alm.Controls.ALMFormHeaderV11" displayName="almqd_alm.Controls.ALMFormHeaderV11" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_alm.Controls.ALMLSFormFooterV12" displayName="almqd_alm.Controls.ALMLSFormFooterV12" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_ALMQD.Controls.LogsheetExportv5" displayName="almqd_ALMQD.Controls.LogsheetExportv5" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_LogSheet.ALMLogSheetFormPCFType1V4" displayName="almqd_LogSheet.ALMLogSheetFormPCFType1V4" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_LogSheet.ALMLogSheetFormPCFType2V42" displayName="almqd_LogSheet.ALMLogSheetFormPCFType2V42" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_LogSheet.ALMLogSheetFormPCFType3V4" displayName="almqd_LogSheet.ALMLogSheetFormPCFType3V4" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="almqd_LogSheet.ALMLogSheetFormPCFType4V4" displayName="almqd_LogSheet.ALMLogSheetFormPCFType4V4" solution="Active" />
+        <Dependent type="300" schemaName="almqd_supervisorworkspace_0de31" displayName="Supervisor Workspace" />
+      </MissingDependency>
+    </MissingDependencies>
+  </SolutionManifest>
+</ImportExportXml>

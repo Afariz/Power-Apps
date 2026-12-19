@@ -1,0 +1,360 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_SV_Dataverse"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "OldDraftTrackerID",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_2": {
+                  "title": "NewDraftTrackerID",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_3": {
+                  "title": "ReassignedEmail",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "TaskTrackerID",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Please enter your input",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text",
+                "text_2",
+                "text_3",
+                "text_1"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "6ddcfaeb-0e7c-47fa-a95f-1e043df80d6a"
+          }
+        }
+      },
+      "actions": {
+        "List_rows_-_Get_Draft_Tracker_Key_findings": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_drafts_tasktrakers",
+              "$filter": "almqd_alm_qaparentdrafttrackerguid eq '@{triggerBody()?['text']}' and almqd_alm_isdeleted eq false and almqd_alm_qaisparent eq false and almqd_alm_logsheettemplatetype ne 'Action Form'"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "d27155a8-df6c-4c1b-a709-3e9b275c7751"
+          }
+        },
+        "For_each_-_Key_Findings": {
+          "type": "Foreach",
+          "foreach": "@outputs('List_rows_-_Get_Draft_Tracker_Key_findings')?['body/value']",
+          "actions": {
+            "Update_a_row_-_Old_key_finding_to_is_delete": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_drafts_tasktrakers",
+                  "recordId": "@items('For_each_-_Key_Findings')?['almqd_alm_drafts_tasktrakerid']",
+                  "item/almqd_alm_isdeleted": true
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "26579e24-098a-48e2-9883-fc48848ae7b0"
+              }
+            },
+            "Add_a_new_row-_create_duplicate_draft": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_drafts_tasktrakers",
+                  "item/almqd_alm_taskid": "0",
+                  "item/almqd_alm_actionbyemail": "@triggerBody()?['text_3']",
+                  "item/almqd_alm_customerid": "@items('For_each_-_Key_Findings')?['almqd_alm_customerid']",
+                  "item/almqd_alm_isdeleted": false,
+                  "item/almqd_alm_issubmitted": false,
+                  "item/almqd_alm_logsheetdatapartition1": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition1']",
+                  "item/almqd_alm_logsheetdatapartition10": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition10']",
+                  "item/almqd_alm_logsheetdatapartition2": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition2']",
+                  "item/almqd_alm_logsheetdatapartition3": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition3']",
+                  "item/almqd_alm_logsheetdatapartition4": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition4']",
+                  "item/almqd_alm_logsheetdatapartition5": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition5']",
+                  "item/almqd_alm_logsheetdatapartition6": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition6']",
+                  "item/almqd_alm_logsheetdatapartition7": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition7']",
+                  "item/almqd_alm_logsheetdatapartition8": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition8']",
+                  "item/almqd_alm_logsheetdatapartition9": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetdatapartition9']",
+                  "item/almqd_alm_logsheetfooterdata": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetfooterdata']",
+                  "item/almqd_alm_logsheetheaderdata": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheetheaderdata']",
+                  "item/almqd_alm_logsheettemplatetype": "@items('For_each_-_Key_Findings')?['almqd_alm_logsheettemplatetype']",
+                  "item/almqd_alm_qaarea": "@items('For_each_-_Key_Findings')?['almqd_alm_qaarea']",
+                  "item/almqd_alm_qaasmbsm": "@items('For_each_-_Key_Findings')?['almqd_alm_qaasmbsm']",
+                  "item/almqd_alm_qabywhen": "@items('For_each_-_Key_Findings')?['almqd_alm_qabywhen']",
+                  "item/almqd_alm_qabywhom": "@items('For_each_-_Key_Findings')?['almqd_alm_qabywhom']",
+                  "item/almqd_alm_qadate": "@items('For_each_-_Key_Findings')?['almqd_alm_qadate']",
+                  "item/almqd_alm_qadepot": "@items('For_each_-_Key_Findings')?['almqd_alm_qadepot']",
+                  "item/almqd_alm_qafindingactiontakenon": "@items('For_each_-_Key_Findings')?['almqd_alm_qafindingactiontakenon']",
+                  "item/almqd_alm_qafindingdetailsofaction": "@items('For_each_-_Key_Findings')?['almqd_alm_qafindingdetailsofaction']",
+                  "item/almqd_alm_qafindingremarks": "@items('For_each_-_Key_Findings')?['almqd_alm_qafindingremarks']",
+                  "item/almqd_alm_qafindingverifier": "@items('For_each_-_Key_Findings')?['almqd_alm_qafindingverifier']",
+                  "item/almqd_alm_qagsm": "@items('For_each_-_Key_Findings')?['almqd_alm_qagsm']",
+                  "item/almqd_alm_qainspector": "@items('For_each_-_Key_Findings')?['almqd_alm_qainspector']",
+                  "item/almqd_alm_qaisparent": false,
+                  "item/almqd_alm_qakeyfindings": "@items('For_each_-_Key_Findings')?['almqd_alm_qakeyfindings']",
+                  "item/almqd_alm_qakeyfindings_guid": "@items('For_each_-_Key_Findings')?['almqd_alm_qakeyfindings_guid']",
+                  "item/almqd_alm_qaparentdrafttrackerguid": "@triggerBody()?['text_2']",
+                  "item/almqd_alm_qaparenttasktrackerguid": "@items('For_each_-_Key_Findings')?['almqd_alm_qaparenttasktrackerguid']",
+                  "item/almqd_alm_qaregion": "@items('For_each_-_Key_Findings')?['almqd_alm_qaregion']",
+                  "item/almqd_alm_qasupervisor": "@items('For_each_-_Key_Findings')?['almqd_alm_qasupervisor']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "1a6aae77-4556-45d1-8413-a33db55b6c8e"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Get_Draft_Tracker_Key_findings": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "52040e87-0ea5-4633-9d2d-2536fb4d09c3"
+          }
+        },
+        "List_rows_-_Get_all_files_for_draft_and_task": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_files_tasktrackers",
+              "$filter": "almqd_alm_taskid eq '@{triggerBody()?['text_1']}' and almqd_alm_qaisdeleted eq false"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {
+            "For_each_-_Key_Findings": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1ab0cc34-258e-4487-b791-719cedda8ec8"
+          }
+        },
+        "For_each_-_file_in_prev_draft": {
+          "type": "Foreach",
+          "foreach": "@outputs('List_rows_-_Get_all_files_for_draft_and_task')?['body/value']",
+          "actions": {
+            "Update_a_row_-_olde_files_records_to_is_delete": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_files_tasktrackers",
+                  "recordId": "@items('For_each_-_file_in_prev_draft')?['almqd_alm_files_tasktrackerid']",
+                  "item/almqd_alm_qaisdeleted": true
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "35b38f5d-1e23-41bd-ae73-e6c9ad58e3e8"
+              }
+            },
+            "Add_a_new_row_-_create_duplicate_files_rows_": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_files_tasktrackers",
+                  "item/almqd_alm_taskid": "@triggerBody()?['text_1']",
+                  "item/almqd_alm_blobpath": "@items('For_each_-_file_in_prev_draft')?['almqd_alm_blobpath']",
+                  "item/almqd_alm_drafttrackerid": "@triggerBody()?['text_2']",
+                  "item/almqd_alm_fileid": "@items('For_each_-_file_in_prev_draft')?['almqd_alm_fileid']",
+                  "item/almqd_alm_filename": "@items('For_each_-_file_in_prev_draft')?['almqd_alm_filename']",
+                  "item/almqd_alm_filetype": "@items('For_each_-_file_in_prev_draft')?['almqd_alm_filetype']",
+                  "item/almqd_alm_keyfindingsid": "@items('For_each_-_file_in_prev_draft')?['almqd_alm_keyfindingsid']",
+                  "item/almqd_alm_logsheettemplatetype": "@items('For_each_-_file_in_prev_draft')?['almqd_alm_logsheettemplatetype']",
+                  "item/almqd_alm_qaisbefore": "@items('For_each_-_file_in_prev_draft')?['almqd_alm_qaisbefore']",
+                  "item/almqd_alm_qaisdeleted": false
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "b6ef529e-0a7b-411e-afb0-1bab92be1f92"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Get_all_files_for_draft_and_task": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "cfad7d77-7e80-4c8a-b0ac-c261785237b3"
+          }
+        },
+        "List_rows_-_Get_all_QA_inspection_details": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "almqd_alm_qa_inspectionchecklists",
+              "$filter": "almqd_alm_qa_parentguid eq '@{triggerBody()?['text']}' and almqd_alm_isdeleted eq false"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {
+            "For_each_-_file_in_prev_draft": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "eed481f3-7f54-40cf-b98a-f0f2b0ce8a8f"
+          }
+        },
+        "For_each_-_QA_Inspection": {
+          "type": "Foreach",
+          "foreach": "@outputs('List_rows_-_Get_all_QA_inspection_details')?['body/value']",
+          "actions": {
+            "Update_a_row_-_QA_inspection_to_is_delete": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_qa_inspectionchecklists",
+                  "recordId": "@items('For_each_-_QA_Inspection')?['almqd_alm_qa_inspectionchecklistid']",
+                  "item/almqd_alm_isdeleted": true
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "5461aac5-f124-410d-9db3-6a74818c9d41"
+              }
+            },
+            "Add_a_new_row_-_create_duplicate_QA_inspection": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "almqd_alm_qa_inspectionchecklists",
+                  "item/almqd_alm_qatitle": "@items('For_each_-_QA_Inspection')?['almqd_alm_qatitle']",
+                  "item/almqd_alm_appearance": "@items('For_each_-_QA_Inspection')?['almqd_alm_appearance']",
+                  "item/almqd_alm_category": "@items('For_each_-_QA_Inspection')?['almqd_alm_category']",
+                  "item/almqd_alm_coldchainmanagement": "@items('For_each_-_QA_Inspection')?['almqd_alm_coldchainmanagement']",
+                  "item/almqd_alm_cphfridgemisuse": "@items('For_each_-_QA_Inspection')?['almqd_alm_cphfridgemisuse']",
+                  "item/almqd_alm_createdbyemail": "@triggerBody()?['text_3']",
+                  "item/almqd_alm_customernumber": "@items('For_each_-_QA_Inspection')?['almqd_alm_customernumber']",
+                  "item/almqd_alm_customersatisfaction": "@items('For_each_-_QA_Inspection')?['almqd_alm_customersatisfaction']",
+                  "item/almqd_alm_dairyfridgedisplaytemperature": "@items('For_each_-_QA_Inspection')?['almqd_alm_dairyfridgedisplaytemperature']",
+                  "item/almqd_alm_dairyproducttemperature": "@items('For_each_-_QA_Inspection')?['almqd_alm_dairyproducttemperature']",
+                  "item/almqd_alm_freshnessdcp": "@items('For_each_-_QA_Inspection')?['almqd_alm_freshnessdcp']",
+                  "item/almqd_alm_fridgehygeine": "@items('For_each_-_QA_Inspection')?['almqd_alm_fridgehygeine']",
+                  "item/almqd_alm_fridgetype": "@items('For_each_-_QA_Inspection')?['almqd_alm_fridgetype']",
+                  "item/almqd_alm_icecreamfreezer": "@items('For_each_-_QA_Inspection')?['almqd_alm_icecreamfreezer']",
+                  "item/almqd_alm_icecreamfreezertemperature": "@items('For_each_-_QA_Inspection')?['almqd_alm_icecreamfreezertemperature']",
+                  "item/almqd_alm_isdeleted": false,
+                  "item/almqd_alm_poultryproducttemperature": "@items('For_each_-_QA_Inspection')?['almqd_alm_poultryproducttemperature']",
+                  "item/almqd_alm_qa_parentguid": "@triggerBody()?['text_2']",
+                  "item/almqd_alm_qa_status": "@items('For_each_-_QA_Inspection')?['almqd_alm_qa_status']",
+                  "item/almqd_alm_qakeyid": "@items('For_each_-_QA_Inspection')?['almqd_alm_qakeyid']",
+                  "item/almqd_alm_qatasktrackerguid": "@items('For_each_-_QA_Inspection')?['almqd_alm_qatasktrackerguid']",
+                  "item/almqd_alm_remarks": "@items('For_each_-_QA_Inspection')?['almqd_alm_remarks']",
+                  "item/almqd_alm_routenumber": "@items('For_each_-_QA_Inspection')?['almqd_alm_routenumber']",
+                  "item/almqd_alm_slno": "@items('For_each_-_QA_Inspection')?['almqd_alm_slno']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "CreateRecord",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "9543c6de-ab86-435f-ac44-dfb14c3fcae2"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows_-_Get_all_QA_inspection_details": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "99210c49-1e81-400d-9d93-eae533deb020"
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

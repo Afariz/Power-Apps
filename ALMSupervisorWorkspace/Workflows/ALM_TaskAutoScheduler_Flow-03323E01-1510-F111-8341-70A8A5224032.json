@@ -1,0 +1,685 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "almqd_ALM_ConRef_SV_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "recurrence": {
+            "frequency": "Minute",
+            "interval": 15,
+            "startTime": "2026-02-22T18:30:00Z"
+          },
+          "metadata": {
+            "operationMetadataId": "691bb016-e189-4ce7-8e2e-c1704ddaa386"
+          },
+          "type": "Recurrence",
+          "conditions": []
+        }
+      },
+      "actions": {
+        "Initialize_variable_:_varNextRun": {
+          "runAfter": {
+            "Initialize_variable_:_varToday": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "572de036-f117-4c62-94f8-64d92d12700a"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varNextRun",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_:_varLoopSafeGuard": {
+          "runAfter": {
+            "Initialize_variable_:_varNextRun": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6ff3b9a2-12a5-494b-a0de-2c1ec4ff9818"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varLoopSafeGuard",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "List_rows": {
+          "runAfter": {
+            "Set_variable_:_varNow": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "3ec408df-de2e-4b33-92d0-27381337602a"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "almqd_alm_autoschedulers",
+              "$filter": "(almqd_alm_nextrundatetime ne null ) and almqd_alm_nextrundatetime le @{variables('varNow')} and almqd_alm_stage ne 2 and almqd_alm_stage ne 3 and (almqd_alm_enddate ge @{variables('varNow')} or almqd_alm_enddate eq null) and (almqd_alm_isrunflow eq false or almqd_alm_isrunflow eq null)"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Apply_to_each": {
+          "foreach": "@outputs('List_rows')?['body/value']",
+          "actions": {
+            "Scope_:_Generate_Task": {
+              "actions": {
+                "Compose_:_LogSheetData": {
+                  "runAfter": {
+                    "List_rows_:_Master_Logsheet": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "aedd92a3-96fb-454c-b25e-9127506fabcd"
+                  },
+                  "type": "Compose",
+                  "inputs": "@first(outputs('List_rows_:_Master_Logsheet')?['body/value'])"
+                },
+                "Add_a_new_row_:_Task_Tracker": {
+                  "runAfter": {
+                    "Apply_to_each_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "ef8ce238-594d-4d44-a430-d0024b511db6"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "almqd_alm_tasktrackers",
+                      "item/almqd_alm_taskid": "@null",
+                      "item/almqd_alm_actionformrequired": "@first(outputs('List_rows_:_Master_Logsheet')?['body/value'])?['almqd_alm_actionformrequired']",
+                      "item/almqd_alm_appname": "Operator App",
+                      "item/almqd_alm_assignedteam": "@if(not(empty(items('Apply_to_each')?['almqd_alm_assignto'])),items('Apply_to_each')?['almqd_alm_schedulerid'],null)",
+                      "item/almqd_alm_assigneduser": "@items('Apply_to_each')?['almqd_alm_assignedtousers']",
+                      "item/almqd_alm_displaystatus": "Assigned",
+                      "item/almqd_alm_hierarchyid": "@outputs('Compose_:_LogSheetData')?['almqd_alm_hierarchyid']",
+                      "item/almqd_alm_isexpired": false,
+                      "item/almqd_alm_isnotified": false,
+                      "item/almqd_alm_isrunflow": true,
+                      "item/almqd_alm_logsheeteffectivedate": "@outputs('Compose_:_LogSheetData')?['almqd_alm_effectivedate']",
+                      "item/almqd_alm_logsheetfieldinput": "@outputs('Compose_:_LogSheetData')?['almqd_alm_fieldinput']",
+                      "item/almqd_alm_logsheetfooterinput": "@outputs('Compose_:_LogSheetData')?['almqd_alm_footerinput'] ",
+                      "item/almqd_alm_logsheetheaderinput": "@outputs('Compose_:_LogSheetData')?['almqd_alm_headerinput']",
+                      "item/almqd_alm_logsheetid": "@outputs('Compose_:_LogSheetData')?['almqd_alm_logsheetid']",
+                      "item/almqd_alm_logsheetmasterreference": "@outputs('Compose_:_LogSheetData')?['almqd_alm_masterreference']",
+                      "item/almqd_alm_logsheetpageinput": "@outputs('Compose_:_LogSheetData')?['almqd_alm_pageinput']",
+                      "item/almqd_alm_logsheetrevisionnumber": "@outputs('Compose_:_LogSheetData')?['almqd_alm_revisionnumber']",
+                      "item/almqd_alm_logsheetsectioninput": "@outputs('Compose_:_LogSheetData')?['almqd_alm_sectioninput']",
+                      "item/almqd_alm_logsheettemplateinput": "@outputs('Compose_:_LogSheetData')?['almqd_alm_templateinput']",
+                      "item/almqd_alm_logsheettemplatetype": "@outputs('Compose_:_LogSheetData')?['almqd_alm_logsheettemplatetype']",
+                      "item/almqd_alm_scheduleid": "@items('Apply_to_each')?['almqd_alm_schedulerid']",
+                      "item/almqd_alm_stage": "Assigned",
+                      "item/almqd_alm_supervisoremail": "@items('Apply_to_each')?['almqd_alm_supervisoruser']",
+                      "item/almqd_alm_supervisorteam": "@items('Apply_to_each')?['almqd_alm_supervisorteam']",
+                      "item/almqd_alm_supervisorverificationrequired": "@items('Apply_to_each')?['almqd_alm_verificationrequired']",
+                      "item/almqd_alm_taskdate": "@variables('varToday')",
+                      "item/almqd_alm_taskduedate": "@addHours(\r\n    variables('varNow'),\r\n    int(coalesce(item()?['almqd_alm_expiryafterhours'], '0'))\r\n)",
+                      "item/almqd_alm_tasknotifydate": " @{if(not(empty(item()?['almqd_alm_expiryafterhours'])),addHours(addHours(variables('varNow'),int(coalesce(item()?['almqd_alm_expiryafterhours'],'0'))),mul(-1, int(coalesce(item()?['almqd_alm_notifybefore'],'0')))),null)}",
+                      "item/almqd_alm_tasknotifyteam": "@items('Apply_to_each')?['almqd_alm_notifyto']",
+                      "item/almqd_alm_tasknotifyusers": "@items('Apply_to_each')?['almqd_alm_notifytousers']",
+                      "item/almqd_alm_taskstatus": "Pending",
+                      "item/almqd_alm_tasktitle": "@outputs('Compose_:_LogSheetData')?['almqd_alm_logsheetname']",
+                      "item/almqd_alm_tasktype": "Auto Schedule",
+                      "item/almqd_alm_type": "@outputs('Compose_:_LogSheetData')?['almqd_alm_type']",
+                      "item/almqd_alm_usermanualid": "@outputs('Compose_:_LogSheetData')?['almqd_alm_usermanualid']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Add_a_new_row_:_Audit_Log": {
+                  "runAfter": {
+                    "Add_a_new_row_:_Task_Tracker": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "340bb590-85e6-4d2b-8459-e8b4743666be"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "almqd_alm_auditlog_tasktrackers",
+                      "item/almqd_alm_taskid": "@outputs('Add_a_new_row_:_Task_Tracker')?['body/almqd_alm_tasktrackerid']",
+                      "item/almqd_alm_actionbydisplayname": "Auto Schedule",
+                      "item/almqd_alm_actionbyemail": "Auto Schedule",
+                      "item/almqd_alm_actionedon": "@variables('varNow')",
+                      "item/almqd_alm_actiontaken": "Task Assignment",
+                      "item/almqd_alm_stage": "Assigned",
+                      "item/almqd_alm_status": "Pending"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Switch_:_Frequency": {
+                  "runAfter": {
+                    "Add_a_new_row_:_Audit_Log": [
+                      "Succeeded"
+                    ]
+                  },
+                  "cases": {
+                    "Case_:_Once": {
+                      "case": 1,
+                      "actions": {
+                        "Set_variable_:_varNextRun": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "61b6669b-8926-43d0-90aa-fb8dbb8679d8"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "varNextRun",
+                            "value": "@{addDays(\r\nitems('Apply_to_each')?['almqd_alm_nextrundatetime'],\r\n1\r\n)}"
+                          }
+                        }
+                      }
+                    },
+                    "Case_:_Hourly": {
+                      "case": 2,
+                      "actions": {
+                        "Set_variable_:_Hourly_varNextRun": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "853f8104-dd40-4525-a8bc-95dc034542f9"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "varNextRun",
+                            "value": "@addHours(\r\n  items('Apply_to_each')?['almqd_alm_nextrundatetime'],\r\n  int(items('Apply_to_each')?['almqd_alm_interval'])\r\n)"
+                          }
+                        }
+                      }
+                    },
+                    "Case_:_Monthly": {
+                      "case": 4,
+                      "actions": {
+                        "Set_variable_:_Monthly_varNextRun": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "00362321-09ab-4384-9ff2-8c337f09f8cf"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "varNextRun",
+                            "value": "@{addToTime(\r\n  items('Apply_to_each')?['almqd_alm_nextrundatetime'],\r\n  int(items('Apply_to_each')?['almqd_alm_interval']),\r\n  'Month'\r\n)}"
+                          }
+                        }
+                      }
+                    },
+                    "Case_:_CustomDays": {
+                      "case": 5,
+                      "actions": {
+                        "Set_variable_:_Custom_varNextRun": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "45c67884-818b-4b80-ad82-8ee66a2993a5"
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "varNextRun",
+                            "value": "@{addDays(\r\n  items('Apply_to_each')?['almqd_alm_nextrundatetime'],\r\n  int(items('Apply_to_each')?['almqd_alm_customdays'])\r\n)}"
+                          }
+                        }
+                      }
+                    },
+                    "Case_:_Weekly": {
+                      "case": 3,
+                      "actions": {
+                        "Compose_:_Split_Days": {
+                          "runAfter": {},
+                          "metadata": {
+                            "operationMetadataId": "8cd5afd9-d49e-4462-92a7-725018c7197c"
+                          },
+                          "type": "Compose",
+                          "inputs": "@split(items('Apply_to_each')?['almqd_alm_days'], ';')"
+                        },
+                        "Compose_:_Clean_Days_(Intersection)": {
+                          "runAfter": {
+                            "Compose_:_Split_Days": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "6d466426-f5f3-4be3-828c-e0c0a71ff1e9"
+                          },
+                          "type": "Compose",
+                          "inputs": "@intersection(\r\n  split(items('Apply_to_each')?['almqd_alm_days'], ';'),\r\n  createArray('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday')\r\n)"
+                        },
+                        "Compose_:_CurrentDayNum": {
+                          "runAfter": {
+                            "Compose_:_Clean_Days_(Intersection)": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "d4e4bbbb-1d97-4b33-83ad-305a55044dde"
+                          },
+                          "type": "Compose",
+                          "inputs": "@dayOfWeek(items('Apply_to_each')?['almqd_alm_nextrundatetime'])"
+                        },
+                        "Compose_:_DayMap": {
+                          "runAfter": {
+                            "Compose_:_CurrentDayNum": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "18ede549-017c-4737-b462-146072e38dda"
+                          },
+                          "type": "Compose",
+                          "inputs": {
+                            "Sunday": 0,
+                            "Monday": 1,
+                            "Tuesday": 2,
+                            "Wednesday": 3,
+                            "Thursday": 4,
+                            "Friday": 5,
+                            "Saturday": 6
+                          }
+                        },
+                        "Select_:_DayNumbers": {
+                          "runAfter": {
+                            "Compose_:_DayMap": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "a20c3b27-3e9f-4810-99bc-28e61ae88d4c"
+                          },
+                          "type": "Select",
+                          "inputs": {
+                            "from": "@take(outputs('Compose_:_Split_Days'), sub(length(outputs('Compose_:_Split_Days')), 1))",
+                            "select": "@outputs('Compose_:_DayMap')[item()]"
+                          }
+                        },
+                        "Filter_array_:_FutureDays": {
+                          "runAfter": {
+                            "Select_:_DayNumbers": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "174544bf-ab51-4cd8-a3aa-f8f1de001c19"
+                          },
+                          "type": "Query",
+                          "inputs": {
+                            "from": "@body('Select_:_DayNumbers')",
+                            "where": "@greater(item(), outputs('Compose_:_CurrentDayNum'))"
+                          }
+                        },
+                        "Condition_2": {
+                          "actions": {
+                            "Set_variable_:_varNextRun_-_Weekly": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "992d06e1-d502-406c-9598-aaef1c0a5444"
+                              },
+                              "type": "SetVariable",
+                              "inputs": {
+                                "name": "varNextRun",
+                                "value": "@{addDays(\r\n  items('Apply_to_each')?['almqd_alm_nextrundatetime'],\r\n  add(\r\n    sub(\r\n      mul(int(items('Apply_to_each')?['almqd_alm_interval']), 7),\r\n      outputs('Compose_:_CurrentDayNum')\r\n    ),\r\n    min(body('Select_:_DayNumbers'))\r\n  )\r\n)}"
+                              }
+                            }
+                          },
+                          "runAfter": {
+                            "Filter_array_:_FutureDays": [
+                              "Succeeded"
+                            ]
+                          },
+                          "else": {
+                            "actions": {
+                              "Set_variable_:_varNextRun_-_Weekly_F": {
+                                "runAfter": {},
+                                "metadata": {
+                                  "operationMetadataId": "bdb24241-c413-491a-9235-70d3e8dba927"
+                                },
+                                "type": "SetVariable",
+                                "inputs": {
+                                  "name": "varNextRun",
+                                  "value": "@addDays(\r\n  items('Apply_to_each')?['almqd_alm_nextrundatetime'],\r\n  sub(\r\n    first(body('Filter_array_:_FutureDays')),\r\n    outputs('Compose_:_CurrentDayNum')\r\n  )\r\n)\r\n"
+                                }
+                              }
+                            }
+                          },
+                          "expression": {
+                            "equals": [
+                              "@empty(body('Filter_array_:_FutureDays'))",
+                              "@true"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "5e1b1cc7-67b8-4f0c-b7a2-df3b3c5d70a1"
+                          },
+                          "type": "If"
+                        }
+                      }
+                    }
+                  },
+                  "default": {
+                    "actions": {}
+                  },
+                  "expression": "@items('Apply_to_each')?['almqd_alm_frequency']",
+                  "metadata": {
+                    "operationMetadataId": "368aa147-1dd4-4b41-b25d-774aa7ac9970"
+                  },
+                  "type": "Switch"
+                },
+                "Condition": {
+                  "actions": {
+                    "Update_a_row_:_AutoSchedule_:_IsRunFlow-No_[within_End_Date]": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "e633cdc2-f99b-4edc-a606-53c6f2bf21f8"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "almqd_alm_autoschedulers",
+                          "recordId": "@items('Apply_to_each')?['almqd_alm_autoschedulerid']",
+                          "item/almqd_alm_isrunflow": false,
+                          "item/almqd_alm_lastrundatetime": "@variables('varNow')",
+                          "item/almqd_alm_nextrundatetime": "@variables('varNextRun')",
+                          "item/almqd_alm_stage": 1
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Switch_:_Frequency": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {
+                      "Update_a_row_:_AutoSchedule_:_IsRunFlow-No_[End_date_Crossed]": {
+                        "runAfter": {},
+                        "metadata": {
+                          "operationMetadataId": "e633cdc2-f99b-4edc-a606-53c6f2bf21f8"
+                        },
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connectionName": "shared_commondataserviceforapps",
+                            "operationId": "UpdateOnlyRecord",
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                          },
+                          "parameters": {
+                            "entityName": "almqd_alm_autoschedulers",
+                            "recordId": "@items('Apply_to_each')?['almqd_alm_autoschedulerid']",
+                            "item/almqd_alm_isrunflow": false,
+                            "item/almqd_alm_stage": 2
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    }
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@or(\r\nempty(items('Apply_to_each')?['almqd_alm_enddate']),\r\nlessOrEquals(\r\nvariables('varNextRun'),\r\nitems('Apply_to_each')?['almqd_alm_enddate']\r\n)\r\n)",
+                          "@true"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "174a9eab-6af7-4138-bc95-abfad96af2ec"
+                  },
+                  "type": "If"
+                },
+                "Set_variable_:_varNextRun_2": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "718299d4-8d6b-415f-a432-c819e2a449aa"
+                  },
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "varNextRun",
+                    "value": "@{null}"
+                  }
+                },
+                "List_rows_:_Master_Logsheet": {
+                  "runAfter": {
+                    "Set_variable_:_varNextRun_2": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8f5ddbd4-4ba8-4427-a4b5-2fd655cbf25a"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "almqd_alm_master_logsheets",
+                      "$filter": "almqd_alm_logsheetid eq '@{items('Apply_to_each')?['almqd_alm_logsheetid']}'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "paginationPolicy": {
+                      "minimumItemCount": 100000
+                    }
+                  }
+                },
+                "Apply_to_each_2": {
+                  "foreach": "@outputs('List_rows_:_Master_Logsheet')?['body/value']",
+                  "actions": {
+                    "List_rows_2": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "20a9ccfb-f041-4b07-aec8-cd3bc3d2e60c"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "parameters": {
+                          "entityName": "almqd_alm_master_hierarchies",
+                          "$filter": "almqd_alm_parentid eq '@{items('Apply_to_each_2')?['almqd_alm_hierarchyid']}'"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Compose": {
+                      "runAfter": {
+                        "List_rows_2": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "6bfc8596-2737-43c3-877e-429e33f85a9b"
+                      },
+                      "type": "Compose",
+                      "inputs": "@if(\r\n  empty(first(outputs('List_rows_2')?['body/value'])?['almqd_alm_department']),\r\n  concat(\r\n    first(outputs('List_rows_2')?['body/value'])?['almqd_alm_location'],\r\n    '/',\r\n    first(outputs('List_rows_2')?['body/value'])?['almqd_alm_site'],\r\n    '/',\r\n    first(outputs('List_rows_2')?['body/value'])?['almqd_alm_plant']\r\n  ),\r\n  concat(\r\n    first(outputs('List_rows_2')?['body/value'])?['almqd_alm_location'],\r\n    '/',\r\n    first(outputs('List_rows_2')?['body/value'])?['almqd_alm_site'],\r\n    '/',\r\n    first(outputs('List_rows_2')?['body/value'])?['almqd_alm_plant'],\r\n    '/',\r\n    first(outputs('List_rows_2')?['body/value'])?['almqd_alm_department']\r\n  )\r\n)"
+                    }
+                  },
+                  "runAfter": {
+                    "Compose_:_LogSheetData": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "064bf972-f94c-48aa-be01-7ae02dc7c5d7"
+                  },
+                  "type": "Foreach"
+                }
+              },
+              "runAfter": {
+                "Update_a_row_:_AutoScheduler_:_IsRunFlow-Yes": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "4cd030c7-a453-4aa7-afb5-6d9490f194dd"
+              },
+              "type": "Scope"
+            },
+            "Update_a_row_:_AutoScheduler_:_IsRunFlow-Yes": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "06b2123c-347c-4b33-a9b5-bd7bf660c61b"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "almqd_alm_autoschedulers",
+                  "recordId": "@items('Apply_to_each')?['almqd_alm_autoschedulerid']",
+                  "item/almqd_alm_isrunflow": true
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "runAfter": {
+            "List_rows": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "937e9937-326c-4682-b8c6-0cc6176491a3"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          }
+        },
+        "Initialize_variable_:_varToday": {
+          "runAfter": {
+            "Initialize_variable_:_varNow": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "1f373c9f-e5e0-4370-aaaa-429a7bce487b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varToday",
+                "type": "string",
+                "value": "@{formatDateTime(utcNow(),'yyyy-MM-dd')}"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_:_varNow": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "f8aacdcf-fb5c-4bab-8d90-b460bb16706b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varNow",
+                "type": "string",
+                "value": "@{utcNow()}"
+              }
+            ]
+          }
+        },
+        "Set_variable_:_varNow": {
+          "runAfter": {
+            "Initialize_variable_:_varLoopSafeGuard": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6942775d-3934-424d-a14b-f0770ae2afbe"
+          },
+          "type": "SetVariable",
+          "inputs": {
+            "name": "varNow",
+            "value": "@{utcNow()}"
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
